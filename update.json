@@ -1,6 +1,8 @@
 {
-  "Version": "1.2.0",
-  "PackageUrl": "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.0/DeadzoneSetup_v1.2.0.exe",
-  "Notes": "Deadzone3D 1.2.0 - full 3D edition with Google sign-in, friends, chat, ranks, shop, cross-play and matchmaking.",
-  "Files": ["Deadzone3D.exe"]
+    "Files":  [
+                  "Deadzone3D.exe"
+              ],
+    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.1/DeadzoneSetup_v1.2.1.exe",
+    "Version":  "1.2.1",
+    "Notes":  "Deadzone3D 1.2.1 - full 2D UI systems in 3D: weapons, skins, shop, vault, chat, friends, admin, ranks and settings"
 }
