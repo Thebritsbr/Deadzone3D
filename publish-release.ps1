@@ -56,7 +56,14 @@ foreach ($f in @('index.html', 'requirements.html', 'privacy.html', 'terms.html'
   Write-TextNoBom $p $t
 }
 
-# Bundle, package, inject real Google config, build installer.
+# Backend-reported version
+$srv = Join-Path $root 'server.mjs'
+if (Test-Path $srv) {
+  $t = [IO.File]::ReadAllText($srv, [Text.Encoding]::UTF8).Replace("'$old'", "'$new'")
+  Write-TextNoBom $srv $t
+}
+
+# Bundle, package, inject real Google/Mail config, build installer.
 Push-Location $root
 npm run bundle 2>&1 | Out-Null
 npm run dist 2>&1 | Out-Null
@@ -71,6 +78,14 @@ if ($googleCfg) {
   Copy-Item -LiteralPath $googleCfg -Destination (Join-Path $appDir 'Google.json') -Force
   Write-Host "Google config injected from $googleCfg"
 } else { Write-Host 'WARNING: no Google config found; sign-in will be unavailable.' }
+$mailCfg = @(
+  (Join-Path $env:LOCALAPPDATA 'Deadzone3D\Mail.json'),
+  (Join-Path $env:LOCALAPPDATA 'Deadzone2D\Mail.json')
+) | Where-Object { Test-Path $_ } | Select-Object -First 1
+if ($mailCfg) {
+  Copy-Item -LiteralPath $mailCfg -Destination (Join-Path $appDir 'Mail.json') -Force
+  Write-Host "Mail config injected from $mailCfg"
+}
 & $iscc (Join-Path $root 'Installer\Setup3D.iss') 2>&1 | Out-Null
 $installer = Join-Path $root "dist\DeadzoneSetup_v$new.exe"
 if (-not (Test-Path $installer)) { throw 'Installer build failed.' }
