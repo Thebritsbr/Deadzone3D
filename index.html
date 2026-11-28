@@ -3,67 +3,143 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Deadzone3D — Lume Studio INC</title>
-<link rel="stylesheet" href="styles.css">
+<title>Deadzone3D — Download & Updates</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23ff4655'/><text x='32' y='46' font-size='42' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>D</text></svg>">
+<link rel="stylesheet" href="styles.css">
+<style>
+.os-gate{min-height:62vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center}
+.os-buttons{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+.os-btn{min-width:240px;padding:26px 32px;border:1px solid var(--red);background:var(--bg);color:var(--ink);cursor:pointer;text-align:left;transition:.15s}
+.os-btn:hover{background:var(--red);color:#0f1923}
+.os-btn b{display:block;font-size:22px;letter-spacing:3px;margin-bottom:6px}
+.os-btn span{font-size:13px;opacity:.85}
+.hidden{display:none!important}
+</style>
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="logo">D</span>DEADZONE<span style="color:var(--red)">3D</span></div>
+  <div class="brand"><span class="logo">D</span> DEADZONE<span style="color:var(--red)">3D</span></div>
   <nav>
-    <button class="tablink active" data-tab="home">HOME</button>
+    <button class="tablink active" data-tab="download">DOWNLOAD</button>
+    <button class="tablink" data-tab="updates">UPDATES</button>
     <button class="tablink" data-tab="features">FEATURES</button>
-    <button class="tablink" data-tab="requirements">REQUIREMENTS</button>
+    <button class="tablink" data-tab="install">HOW TO INSTALL</button>
+    <a class="tablink" href="requirements.html">REQUIREMENTS</a>
     <a class="tablink" href="privacy.html">PRIVACY</a>
     <a class="tablink" href="terms.html">TERMS</a>
+    <a class="tablink" href="releases.html">RELEASES</a>
   </nav>
 </header>
 
-<div class="hero">
-  <div class="glow"></div>
-  <h1>DEADZONE<span style="color:var(--red)">3D</span></h1>
-  <p class="tagline">Top-down 3D shooter. Real accounts, real matches.</p>
-  <a class="cta" href="#features">EXPLORE</a>
-  <p class="hint">Version 1.2.0 · Lume Studio INC</p>
+<section id="osGate" class="os-gate">
+  <h2>CHOOSE YOUR PLATFORM</h2>
+  <p class="lead">Select your system to see the available downloads.</p>
+  <div class="os-buttons">
+    <button class="os-btn" data-os="windows"><b>WINDOWS</b><span>PC · 3D edition · v1.2.0</span></button>
+    <button class="os-btn" data-os="android"><b>ANDROID</b><span>Mobile edition · APK</span></button>
+  </div>
+</section>
+
+<div id="siteContent" class="hidden">
+  <section class="hero">
+    <div class="glow"></div>
+    <h1>DEADZONE<span style="color:var(--red)">3D</span></h1>
+    <p class="tagline">Top-down 3D shooter. Real accounts, real matches.</p>
+    <a class="cta" id="heroDownload" href="https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.0/DeadzoneSetup_v1.2.0.exe">DOWNLOAD v1.2.0</a>
+    <p class="small" id="heroPlatform">Windows 10 / 11 (x64)</p>
+  </section>
+
+  <main>
+    <p class="hint">Published 2026-11-28 | Lume Studio INC</p>
+
+    <div id="download" class="tab active">
+      <h2>Download Deadzone3D</h2>
+      <p class="lead">Get the latest build for your platform.</p>
+      <div class="card" id="windowsCard">
+        <div class="row"><span class="key">Current version</span><span class="value" id="version">1.2.0</span></div>
+        <div class="row"><span class="key">File</span><span class="value">DeadzoneSetup_v1.2.0.exe</span></div>
+        <div class="row"><span class="key">Platform</span><span class="value">Windows 10 / 11 (x64)</span></div>
+        <a class="cta wide" href="https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.0/DeadzoneSetup_v1.2.0.exe">DOWNLOAD WINDOWS INSTALLER</a>
+        <p class="hint">If SmartScreen warns, click "More info" → "Run anyway".</p>
+      </div>
+      <div class="card hidden" id="androidCard">
+        <div class="row"><span class="key">Status</span><span class="value">Available</span></div>
+        <div class="row"><span class="key">File</span><span class="value">Deadzone2D.apk</span></div>
+        <div class="row"><span class="key">Android</span><span class="value">6.0+ (API 23) · landscape</span></div>
+        <a class="cta wide" href="Deadzone2D.apk">DOWNLOAD ANDROID APK</a>
+        <p class="hint">Open the APK on your phone and allow "Install unknown apps". Cross-play with the PC edition is supported.</p>
+      </div>
+    </div>
+
+    <div id="updates" class="tab">
+      <h2>Updates</h2>
+      <p class="lead">Deadzone checks for new versions automatically when you start the game.</p>
+      <div class="card">
+        <div class="row"><span class="key">Latest version</span><span class="value" id="latest">—</span></div>
+        <div class="row"><span class="key">Release notes</span><span class="value" id="notes">Loading...</span></div>
+      </div>
+    </div>
+
+    <div id="features" class="tab">
+      <h2>Game systems</h2>
+      <div class="grid">
+        <div class="feature"><b>FULL 3D</b><p>Real-time 3D arena with dynamic light, shadows and smooth movement.</p></div>
+        <div class="feature"><b>GOOGLE ACCOUNTS</b><p>Sign in with Google. Your profile, progress and friends follow you.</p></div>
+        <div class="feature"><b>CROSS-PLAY</b><p>PC and mobile share the same matchmaking pool.</p></div>
+        <div class="feature"><b>SOCIAL & RANKS</b><p>Friends, requests, chat, notifications, coins, XP and the shop.</p></div>
+      </div>
+    </div>
+
+    <div id="install" class="tab">
+      <h2>How to install</h2>
+      <ol class="steps">
+        <li>Download <b>DeadzoneSetup_v1.2.0.exe</b> above.</li>
+        <li>Run the installer and choose the install folder.</li>
+        <li>Launch Deadzone3D from the Start Menu or desktop shortcut.</li>
+        <li>Sign in with Google, or continue as Guest.</li>
+        <li>Pick a mode, choose your squad, and press FIND MATCH.</li>
+      </ol>
+      <p class="hint">Updates install automatically on game start — no manual reinstall needed.</p>
+    </div>
+
+    <p class="hint"><button class="cta" id="changeOs" style="cursor:pointer">CHANGE PLATFORM</button></p>
+  </main>
 </div>
 
-<main>
-  <section class="tab active" id="tab-home">
-    <h2>THE ARENA</h2>
-    <p class="lead">Deadzone3D is the next generation of Deadzone — a fast, tactical top-down 3D shooter built for PC. Drop into the arena, climb the ranks, and fight with your friends.</p>
-    <div class="grid">
-      <div class="feature"><b>FULL 3D</b><p>Real-time 3D arena with dynamic light, shadows and smooth movement.</p></div>
-      <div class="feature"><b>GOOGLE ACCOUNTS</b><p>Sign in with Google. Your profile, progress and friends follow you.</p></div>
-      <div class="feature"><b>CROSS-PLAY</b><p>PC and mobile share the same matchmaking pool.</p></div>
-      <div class="feature"><b>SOCIAL</b><p>Friends, requests, chat and notifications built in.</p></div>
-    </div>
-  </section>
-
-  <section class="tab" id="tab-features">
-    <h2>GAME SYSTEMS</h2>
-    <div class="card">
-      <div class="row"><span class="key">Modes</span><span class="value">Solo · Duo · Squad · Dead Royale</span></div>
-      <div class="row"><span class="key">Weapons</span><span class="value">Pistols · Rifles · SMGs · Snipers</span></div>
-      <div class="row"><span class="key">Progression</span><span class="value">Levels · XP · Coins · Rank</span></div>
-      <div class="row"><span class="key">Social</span><span class="value">Friends · Requests · Chat · Alerts</span></div>
-      <div class="row"><span class="key">Store</span><span class="value">Dead Royal Shop · Vault</span></div>
-      <div class="row"><span class="key">Controls</span><span class="value">WASD · Mouse · R reload · Shift sprint · Esc pause</span></div>
-    </div>
-  </section>
-
-  <section class="tab" id="tab-requirements">
-    <h2>REQUIREMENTS</h2>
-    <div class="card">
-      <div class="row"><span class="key">OS</span><span class="value">Windows 10 / 11 (64-bit)</span></div>
-      <div class="row"><span class="key">Graphics</span><span class="value">WebGL 2 · software fallback supported</span></div>
-      <div class="row"><span class="key">Memory</span><span class="value">4 GB RAM</span></div>
-      <div class="row"><span class="key">Storage</span><span class="value">~250 MB</span></div>
-    </div>
-    <p class="hint">Full details: <a href="requirements.html">requirements.html</a></p>
-  </section>
-</main>
-
-<footer>© Lume Studio INC · Deadzone3D · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></footer>
+<footer>Deadzone3D · Lume Studio INC · <a href="update.json">update.json</a></footer>
+<script>
+(function () {
+  var gate = document.getElementById('osGate');
+  var content = document.getElementById('siteContent');
+  function show(platform) {
+    localStorage.setItem('dz-platform', platform);
+    gate.classList.add('hidden');
+    content.classList.remove('hidden');
+    document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('active'); });
+    document.querySelectorAll('.tablink').forEach(function (t) { t.classList.remove('active'); });
+    var android = platform === 'android';
+    document.getElementById(android ? 'androidCard' : 'windowsCard').classList.remove('hidden');
+    document.getElementById(android ? 'windowsCard' : 'androidCard').classList.add('hidden');
+    document.getElementById('heroDownload').href = android ? 'Deadzone2D.apk' : 'https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.0/DeadzoneSetup_v1.2.0.exe';
+    document.getElementById('heroDownload').textContent = android ? 'DOWNLOAD ANDROID APK' : 'DOWNLOAD v1.2.0';
+    document.getElementById('heroPlatform').textContent = android ? 'Android 6.0+ · landscape' : 'Windows 10 / 11 (x64)';
+    var t = document.getElementById(android ? 'download' : 'download');
+    t.classList.add('active');
+    var nav = document.querySelector('[data-tab="download"]');
+    if (nav) nav.classList.add('active');
+  }
+  var saved = localStorage.getItem('dz-platform');
+  if (saved) show(saved);
+  document.querySelectorAll('[data-os]').forEach(function (b) {
+    b.addEventListener('click', function () { show(b.getAttribute('data-os')); });
+  });
+  document.getElementById('changeOs').addEventListener('click', function () {
+    localStorage.removeItem('dz-platform');
+    content.classList.add('hidden');
+    gate.classList.remove('hidden');
+  });
+})();
+</script>
 <script src="script.js"></script>
 </body>
 </html>

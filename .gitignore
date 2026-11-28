@@ -1,6 +1,5 @@
 node_modules/
 dist/
 debug.log
-*.apk
 *.zip
 DeadzoneSetup_*.exe
