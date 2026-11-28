@@ -5055,9 +5055,9 @@
      * @param {Box3} box - The box to copy.
      * @return {Box3} A reference to this bounding box.
      */
-    copy(box) {
-      this.min.copy(box.min);
-      this.max.copy(box.max);
+    copy(box2) {
+      this.min.copy(box2.min);
+      this.max.copy(box2.max);
       return this;
     }
     /**
@@ -5200,8 +5200,8 @@
      * @param {Box3} box - The bounding box to test.
      * @return {boolean} Whether the bounding box contains the given bounding box or not.
      */
-    containsBox(box) {
-      return this.min.x <= box.min.x && box.max.x <= this.max.x && this.min.y <= box.min.y && box.max.y <= this.max.y && this.min.z <= box.min.z && box.max.z <= this.max.z;
+    containsBox(box2) {
+      return this.min.x <= box2.min.x && box2.max.x <= this.max.x && this.min.y <= box2.min.y && box2.max.y <= this.max.y && this.min.z <= box2.min.z && box2.max.z <= this.max.z;
     }
     /**
      * Returns a point as a proportion of this box's width, height and depth.
@@ -5223,8 +5223,8 @@
      * @param {Box3} box - The bounding box to test.
      * @return {boolean} Whether the given bounding box intersects with this bounding box.
      */
-    intersectsBox(box) {
-      return box.max.x >= this.min.x && box.min.x <= this.max.x && box.max.y >= this.min.y && box.min.y <= this.max.y && box.max.z >= this.min.z && box.min.z <= this.max.z;
+    intersectsBox(box2) {
+      return box2.max.x >= this.min.x && box2.min.x <= this.max.x && box2.max.y >= this.min.y && box2.min.y <= this.max.y && box2.max.z >= this.min.z && box2.min.z <= this.max.z;
     }
     /**
      * Returns `true` if the given bounding sphere intersects with this bounding box.
@@ -5369,9 +5369,9 @@
      * @param {Box3} box - The bounding box to intersect with.
      * @return {Box3} A reference to this bounding box.
      */
-    intersect(box) {
-      this.min.max(box.min);
-      this.max.min(box.max);
+    intersect(box2) {
+      this.min.max(box2.min);
+      this.max.min(box2.max);
       if (this.isEmpty()) this.makeEmpty();
       return this;
     }
@@ -5383,9 +5383,9 @@
      * @param {Box3} box - The bounding box that will be unioned with this instance.
      * @return {Box3} A reference to this bounding box.
      */
-    union(box) {
-      this.min.min(box.min);
-      this.max.max(box.max);
+    union(box2) {
+      this.min.min(box2.min);
+      this.max.max(box2.max);
       return this;
     }
     /**
@@ -5425,8 +5425,8 @@
      * @param {Box3} box - The box to test for equality.
      * @return {boolean} Whether this bounding box is equal with the given one.
      */
-    equals(box) {
-      return box.min.equals(this.min) && box.max.equals(this.max);
+    equals(box2) {
+      return box2.min.equals(this.min) && box2.max.equals(this.max);
     }
     /**
      * Returns a serialized structure of the bounding box.
@@ -5606,8 +5606,8 @@
      * @param {Box3} box - The box to test.
      * @return {boolean} Whether this sphere intersects with the given box or not.
      */
-    intersectsBox(box) {
-      return box.intersectsSphere(this);
+    intersectsBox(box2) {
+      return box2.intersectsSphere(this);
     }
     /**
      * Returns `true` if this sphere intersects with the given plane.
@@ -6024,33 +6024,33 @@
      * @param {Vector3} target - The target vector that is used to store the method's result.
      * @return {?Vector3} The intersection point.
      */
-    intersectBox(box, target) {
+    intersectBox(box2, target) {
       let tmin, tmax, tymin, tymax, tzmin, tzmax;
       const invdirx = 1 / this.direction.x, invdiry = 1 / this.direction.y, invdirz = 1 / this.direction.z;
       const origin = this.origin;
       if (invdirx >= 0) {
-        tmin = (box.min.x - origin.x) * invdirx;
-        tmax = (box.max.x - origin.x) * invdirx;
+        tmin = (box2.min.x - origin.x) * invdirx;
+        tmax = (box2.max.x - origin.x) * invdirx;
       } else {
-        tmin = (box.max.x - origin.x) * invdirx;
-        tmax = (box.min.x - origin.x) * invdirx;
+        tmin = (box2.max.x - origin.x) * invdirx;
+        tmax = (box2.min.x - origin.x) * invdirx;
       }
       if (invdiry >= 0) {
-        tymin = (box.min.y - origin.y) * invdiry;
-        tymax = (box.max.y - origin.y) * invdiry;
+        tymin = (box2.min.y - origin.y) * invdiry;
+        tymax = (box2.max.y - origin.y) * invdiry;
       } else {
-        tymin = (box.max.y - origin.y) * invdiry;
-        tymax = (box.min.y - origin.y) * invdiry;
+        tymin = (box2.max.y - origin.y) * invdiry;
+        tymax = (box2.min.y - origin.y) * invdiry;
       }
       if (tmin > tymax || tymin > tmax) return null;
       if (tymin > tmin || isNaN(tmin)) tmin = tymin;
       if (tymax < tmax || isNaN(tmax)) tmax = tymax;
       if (invdirz >= 0) {
-        tzmin = (box.min.z - origin.z) * invdirz;
-        tzmax = (box.max.z - origin.z) * invdirz;
+        tzmin = (box2.min.z - origin.z) * invdirz;
+        tzmax = (box2.max.z - origin.z) * invdirz;
       } else {
-        tzmin = (box.max.z - origin.z) * invdirz;
-        tzmax = (box.min.z - origin.z) * invdirz;
+        tzmin = (box2.max.z - origin.z) * invdirz;
+        tzmax = (box2.min.z - origin.z) * invdirz;
       }
       if (tmin > tzmax || tzmin > tmax) return null;
       if (tzmin > tmin || tmin !== tmin) tmin = tzmin;
@@ -6064,8 +6064,8 @@
      * @param {Box3} box - The box to intersect.
      * @return {boolean} Whether this ray intersects with the given box or not.
      */
-    intersectsBox(box) {
-      return this.intersectBox(box, _vector$a) !== null;
+    intersectsBox(box2) {
+      return this.intersectBox(box2, _vector$a) !== null;
     }
     /**
      * Intersects this ray with the given triangle, returning the intersection
@@ -8828,8 +8828,8 @@
      * @param {Box3} box - The box to intersect.
      * @return {boolean} Whether this triangle intersects with the given box or not.
      */
-    intersectsBox(box) {
-      return box.intersectsTriangle(this);
+    intersectsBox(box2) {
+      return box2.intersectsTriangle(this);
     }
     /**
      * Returns the closest point on the triangle to the given point.
@@ -12936,8 +12936,8 @@
      * @param {Box3} box - The bounding box to test.
      * @return {boolean} Whether the given bounding box intersects with the plane or not.
      */
-    intersectsBox(box) {
-      return box.intersectsPlane(this);
+    intersectsBox(box2) {
+      return box2.intersectsPlane(this);
     }
     /**
      * Returns `true` if the given bounding sphere intersects with the plane.
@@ -13147,13 +13147,13 @@
      * @param {Box3} box - The bounding box to test.
      * @return {boolean} Whether the bounding box is intersecting this frustum or not.
      */
-    intersectsBox(box) {
+    intersectsBox(box2) {
       const planes = this.planes;
       for (let i = 0; i < 6; i++) {
         const plane = planes[i];
-        _vector$6.x = plane.normal.x > 0 ? box.max.x : box.min.x;
-        _vector$6.y = plane.normal.y > 0 ? box.max.y : box.min.y;
-        _vector$6.z = plane.normal.z > 0 ? box.max.z : box.min.z;
+        _vector$6.x = plane.normal.x > 0 ? box2.max.x : box2.min.x;
+        _vector$6.y = plane.normal.y > 0 ? box2.max.y : box2.min.y;
+        _vector$6.z = plane.normal.z > 0 ? box2.max.z : box2.min.z;
         if (plane.distanceToPoint(_vector$6) < 0) {
           return false;
         }
@@ -13580,6 +13580,156 @@
      */
     static fromJSON(data) {
       return new _CapsuleGeometry(data.radius, data.height, data.capSegments, data.radialSegments, data.heightSegments);
+    }
+  };
+  var CylinderGeometry = class _CylinderGeometry extends BufferGeometry {
+    /**
+     * Constructs a new cylinder geometry.
+     *
+     * @param {number} [radiusTop=1] - Radius of the cylinder at the top.
+     * @param {number} [radiusBottom=1] - Radius of the cylinder at the bottom.
+     * @param {number} [height=1] - Height of the cylinder.
+     * @param {number} [radialSegments=32] - Number of segmented faces around the circumference of the cylinder.
+     * @param {number} [heightSegments=1] - Number of rows of faces along the height of the cylinder.
+     * @param {boolean} [openEnded=false] - Whether the base of the cylinder is open or capped.
+     * @param {number} [thetaStart=0] - Start angle for first segment, in radians.
+     * @param {number} [thetaLength=Math.PI*2] - The central angle, often called theta, of the circular sector, in radians.
+     * The default value results in a complete cylinder.
+     */
+    constructor(radiusTop = 1, radiusBottom = 1, height = 1, radialSegments = 32, heightSegments = 1, openEnded = false, thetaStart = 0, thetaLength = Math.PI * 2) {
+      super();
+      this.type = "CylinderGeometry";
+      this.parameters = {
+        radiusTop,
+        radiusBottom,
+        height,
+        radialSegments,
+        heightSegments,
+        openEnded,
+        thetaStart,
+        thetaLength
+      };
+      const scope = this;
+      radialSegments = Math.floor(radialSegments);
+      heightSegments = Math.floor(heightSegments);
+      const indices = [];
+      const vertices = [];
+      const normals = [];
+      const uvs = [];
+      let index = 0;
+      const indexArray = [];
+      const halfHeight = height / 2;
+      let groupStart = 0;
+      generateTorso();
+      if (openEnded === false) {
+        if (radiusTop > 0) generateCap(true);
+        if (radiusBottom > 0) generateCap(false);
+      }
+      this.setIndex(indices);
+      this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+      this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+      this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+      function generateTorso() {
+        const normal = new Vector3();
+        const vertex2 = new Vector3();
+        let groupCount = 0;
+        const slope = (radiusBottom - radiusTop) / height;
+        for (let y = 0; y <= heightSegments; y++) {
+          const indexRow = [];
+          const v = y / heightSegments;
+          const radius = v * (radiusBottom - radiusTop) + radiusTop;
+          for (let x = 0; x <= radialSegments; x++) {
+            const u = x / radialSegments;
+            const theta = u * thetaLength + thetaStart;
+            const sinTheta = Math.sin(theta);
+            const cosTheta = Math.cos(theta);
+            vertex2.x = radius * sinTheta;
+            vertex2.y = -v * height + halfHeight;
+            vertex2.z = radius * cosTheta;
+            vertices.push(vertex2.x, vertex2.y, vertex2.z);
+            normal.set(sinTheta, slope, cosTheta).normalize();
+            normals.push(normal.x, normal.y, normal.z);
+            uvs.push(u, 1 - v);
+            indexRow.push(index++);
+          }
+          indexArray.push(indexRow);
+        }
+        for (let x = 0; x < radialSegments; x++) {
+          for (let y = 0; y < heightSegments; y++) {
+            const a = indexArray[y][x];
+            const b = indexArray[y + 1][x];
+            const c = indexArray[y + 1][x + 1];
+            const d = indexArray[y][x + 1];
+            if (radiusTop > 0 || y !== 0) {
+              indices.push(a, b, d);
+              groupCount += 3;
+            }
+            if (radiusBottom > 0 || y !== heightSegments - 1) {
+              indices.push(b, c, d);
+              groupCount += 3;
+            }
+          }
+        }
+        scope.addGroup(groupStart, groupCount, 0);
+        groupStart += groupCount;
+      }
+      function generateCap(top) {
+        const centerIndexStart = index;
+        const uv = new Vector2();
+        const vertex2 = new Vector3();
+        let groupCount = 0;
+        const radius = top === true ? radiusTop : radiusBottom;
+        const sign = top === true ? 1 : -1;
+        for (let x = 1; x <= radialSegments; x++) {
+          vertices.push(0, halfHeight * sign, 0);
+          normals.push(0, sign, 0);
+          uvs.push(0.5, 0.5);
+          index++;
+        }
+        const centerIndexEnd = index;
+        for (let x = 0; x <= radialSegments; x++) {
+          const u = x / radialSegments;
+          const theta = u * thetaLength + thetaStart;
+          const cosTheta = Math.cos(theta);
+          const sinTheta = Math.sin(theta);
+          vertex2.x = radius * sinTheta;
+          vertex2.y = halfHeight * sign;
+          vertex2.z = radius * cosTheta;
+          vertices.push(vertex2.x, vertex2.y, vertex2.z);
+          normals.push(0, sign, 0);
+          uv.x = cosTheta * 0.5 + 0.5;
+          uv.y = sinTheta * 0.5 * sign + 0.5;
+          uvs.push(uv.x, uv.y);
+          index++;
+        }
+        for (let x = 0; x < radialSegments; x++) {
+          const c = centerIndexStart + x;
+          const i = centerIndexEnd + x;
+          if (top === true) {
+            indices.push(i, i + 1, c);
+          } else {
+            indices.push(i + 1, i, c);
+          }
+          groupCount += 3;
+        }
+        scope.addGroup(groupStart, groupCount, top === true ? 1 : 2);
+        groupStart += groupCount;
+      }
+    }
+    copy(source) {
+      super.copy(source);
+      this.parameters = Object.assign({}, source.parameters);
+      return this;
+    }
+    /**
+     * Factory method for creating an instance of this class from the given
+     * JSON object.
+     *
+     * @param {Object} data - A JSON object representing the serialized geometry.
+     * @return {CylinderGeometry} A new instance.
+     */
+    static fromJSON(data) {
+      return new _CylinderGeometry(data.radiusTop, data.radiusBottom, data.height, data.radialSegments, data.heightSegments, data.openEnded, data.thetaStart, data.thetaLength);
     }
   };
   var PlaneGeometry = class _PlaneGeometry extends BufferGeometry {
@@ -14846,8 +14996,8 @@
      * @param {string} path - The base path.
      * @return {Loader} A reference to this instance.
      */
-    setPath(path) {
-      this.path = path;
+    setPath(path2) {
+      this.path = path2;
       return this;
     }
     /**
@@ -15418,10 +15568,10 @@
   );
   var _supportedObjectNames = ["material", "materials", "bones", "map"];
   var Composite = class {
-    constructor(targetGroup, path, optionalParsedPath) {
-      const parsedPath = optionalParsedPath || PropertyBinding.parseTrackName(path);
+    constructor(targetGroup, path2, optionalParsedPath) {
+      const parsedPath = optionalParsedPath || PropertyBinding.parseTrackName(path2);
       this._targetGroup = targetGroup;
-      this._bindings = targetGroup.subscribe_(path, parsedPath);
+      this._bindings = targetGroup.subscribe_(path2, parsedPath);
     }
     getValue(array, offset) {
       this.bind();
@@ -15455,9 +15605,9 @@
      * @param {string} path - The path.
      * @param {?Object} [parsedPath] - The parsed path.
      */
-    constructor(rootNode, path, parsedPath) {
-      this.path = path;
-      this.parsedPath = parsedPath || _PropertyBinding.parseTrackName(path);
+    constructor(rootNode, path2, parsedPath) {
+      this.path = path2;
+      this.parsedPath = parsedPath || _PropertyBinding.parseTrackName(path2);
       this.node = _PropertyBinding.findNode(rootNode, this.parsedPath.nodeName);
       this.rootNode = rootNode;
       this.getValue = this._getValue_unbound;
@@ -15472,11 +15622,11 @@
      * @param {?Object} [parsedPath] - The parsed path.
      * @return {PropertyBinding|Composite} The created property binding or composite.
      */
-    static create(root, path, parsedPath) {
+    static create(root, path2, parsedPath) {
       if (!(root && root.isAnimationObjectGroup)) {
-        return new _PropertyBinding(root, path, parsedPath);
+        return new _PropertyBinding(root, path2, parsedPath);
       } else {
-        return new _PropertyBinding.Composite(root, path, parsedPath);
+        return new _PropertyBinding.Composite(root, path2, parsedPath);
       }
     }
     /**
@@ -19652,10 +19802,10 @@
     container.map[uniformObject.id] = uniformObject;
   }
   function parseUniform(activeInfo, addr, container) {
-    const path = activeInfo.name, pathLength = path.length;
+    const path2 = activeInfo.name, pathLength = path2.length;
     RePathPart.lastIndex = 0;
     while (true) {
-      const match = RePathPart.exec(path), matchEnd = RePathPart.lastIndex;
+      const match = RePathPart.exec(path2), matchEnd = RePathPart.lastIndex;
       let id = match[1];
       const idIsIndex = match[2] === "]", subscript = match[3];
       if (idIsIndex) id = id | 0;
@@ -28475,6 +28625,75 @@ void main() {
     }
   };
 
+  // src/models.js
+  var mat = (color, metalness = 0.35, roughness = 0.45) => new MeshStandardMaterial({ color, metalness, roughness });
+  var SKINS = {
+    default: { body: 2107439, accent: 16729685, metal: 9148319 },
+    amber_royal: { body: 7031318, accent: 16761436, metal: 14264380 },
+    rusty_tactical: { body: 5914674, accent: 10512962, metal: 8018504 },
+    neon_fury: { body: 1780275, accent: 5097968, metal: 3058136 },
+    crimson_fang: { body: 9179684, accent: 16729685, metal: 6032408 },
+    neon_strike: { body: 1387302, accent: 4054167, metal: 2599027 },
+    golden_reaper: { body: 14264380, accent: 16773296, metal: 12092939 }
+  };
+  function box(w, h, d, material, x = 0, y = 0, z = 0) {
+    const m = new Mesh(new BoxGeometry(w, h, d), material);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    return m;
+  }
+  function cyl(r, h, material, x = 0, y = 0, z = 0, axis = "z") {
+    const m = new Mesh(new CylinderGeometry(r, r, h, 12), material);
+    if (axis === "z") m.rotation.x = Math.PI / 2;
+    if (axis === "x") m.rotation.z = Math.PI / 2;
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    return m;
+  }
+  function createWeaponModel(kind = "pistol", skin = "default") {
+    const s = SKINS[skin] || SKINS.default;
+    const body = mat(s.body, 0.5, 0.35);
+    const accent = mat(s.accent, 0.25, 0.4);
+    const metal = mat(s.metal, 0.8, 0.25);
+    const g = new Group();
+    if (kind === "pistol") {
+      g.add(box(0.16, 0.18, 0.62, body, 0, 0, 0.16));
+      g.add(box(0.14, 0.34, 0.16, metal, 0, -0.22, -0.02));
+      g.add(box(0.18, 0.08, 0.18, accent, 0, 0.12, 0.04));
+      g.add(cyl(0.045, 0.18, metal, 0, 0.01, 0.52));
+    } else if (kind === "rifle") {
+      g.add(box(0.16, 0.18, 0.95, body, 0, 0, 0.05));
+      g.add(box(0.12, 0.3, 0.18, metal, 0, -0.22, -0.18));
+      g.add(box(0.13, 0.22, 0.3, body, 0, 0.02, -0.5));
+      g.add(box(0.18, 0.06, 0.5, accent, 0, 0.12, -0.05));
+      g.add(cyl(0.04, 0.34, metal, 0, 0.02, 0.66));
+      g.add(box(0.05, 0.14, 0.1, metal, 0, 0.16, 0.3));
+    } else if (kind === "smg") {
+      g.add(box(0.15, 0.17, 0.66, body, 0, 0, 0.08));
+      g.add(box(0.09, 0.38, 0.09, metal, 0, -0.26, -0.04));
+      g.add(box(0.12, 0.2, 0.24, body, 0, 0.02, -0.42));
+      g.add(box(0.16, 0.05, 0.34, accent, 0, 0.11, -0.02));
+      g.add(cyl(0.035, 0.2, metal, 0, 0.01, 0.5));
+    } else if (kind === "sniper") {
+      g.add(box(0.14, 0.16, 1.22, body, 0, 0, 0.12));
+      g.add(box(0.12, 0.28, 0.16, metal, 0, -0.2, -0.16));
+      g.add(box(0.13, 0.2, 0.32, body, 0, 0.02, -0.62));
+      g.add(cyl(0.055, 0.16, metal, 0, 0.16, 0.02, "y"));
+      g.add(box(0.1, 0.1, 0.46, accent, 0, 0.16, 0.36));
+      g.add(cyl(0.035, 0.5, metal, 0, 0.01, 0.86));
+    } else if (kind === "shotgun") {
+      g.add(box(0.18, 0.18, 1, body, 0, 0, 0.1));
+      g.add(box(0.16, 0.16, 0.32, metal, 0, -0.03, 0.5));
+      g.add(box(0.12, 0.26, 0.18, body, 0, -0.2, -0.22));
+      g.add(box(0.2, 0.06, 0.5, accent, 0, 0.12, -0.08));
+      g.add(cyl(0.05, 0.3, metal, 0, -0.03, 0.72));
+    } else {
+      g.add(box(0.16, 0.18, 0.7, body, 0, 0, 0.1));
+      g.add(cyl(0.04, 0.24, metal, 0, 0.01, 0.56));
+    }
+    return g;
+  }
+
   // src/game.js
   var $ = (id) => document.getElementById(id);
   var app = $("app");
@@ -28544,12 +28763,16 @@ void main() {
   var player = new Mesh(playerGeo, playerMat);
   player.castShadow = true;
   scene.add(player);
-  var gun = new Mesh(
-    new BoxGeometry(0.35, 0.35, 2.2),
-    new MeshStandardMaterial({ color: COLORS.red })
-  );
-  gun.position.set(0.75, 1.1, 0.9);
-  player.add(gun);
+  var gunHolder = new Group();
+  gunHolder.position.set(0.78, 1.05, 0.55);
+  player.add(gunHolder);
+  var gunModel = null;
+  function setWeaponModel(kind, skin) {
+    if (gunModel) gunHolder.remove(gunModel);
+    gunModel = createWeaponModel(kind || "pistol", skin || "default");
+    gunHolder.add(gunModel);
+  }
+  setWeaponModel("pistol", "default");
   var ring = new Mesh(
     new RingGeometry(1.05, 1.25, 32),
     new MeshBasicMaterial({ color: COLORS.blue, side: DoubleSide, transparent: true, opacity: 0.8 })
@@ -28628,7 +28851,7 @@ void main() {
   }
   function reload() {
     if (reloadT > 0 || reserve <= 0) return;
-    reloadT = 1.1;
+    reloadT = weapon.reload || 1.1;
   }
   function shoot() {
     if (mag <= 0) {
@@ -28636,9 +28859,13 @@ void main() {
       return;
     }
     mag--;
-    fireCd = 0.16;
+    fireCd = weapon.fireInterval || 0.16;
     updateHud();
     const dir = new Vector3().subVectors(aimPoint, player.position).setY(0).normalize();
+    const spread = weapon.spread || 0.02;
+    dir.x += (Math.random() - 0.5) * spread;
+    dir.z += (Math.random() - 0.5) * spread;
+    dir.normalize();
     const m = new Mesh(bulletGeo, bulletMat);
     m.position.copy(player.position).addScaledVector(dir, 1.4).setY(1.2);
     scene.add(m);
@@ -28648,7 +28875,7 @@ void main() {
       x: player.position.x,
       y: player.position.z,
       angle: Math.atan2(dir.x, dir.z),
-      damage: weapon.dmg
+      damage: weapon.damage || weapon.dmg || 25
     });
   }
   function endGame() {
@@ -28710,7 +28937,7 @@ void main() {
       b.life -= dt;
       for (const e of enemies) {
         if (b.mesh.position.distanceTo(e.mesh.position) < 1.3) {
-          e.hp -= weapon.dmg;
+          e.hp -= weapon.damage || weapon.dmg || 25;
           b.life = 0;
           burst(b.mesh.position, COLORS.red, 5);
           if (e.hp <= 0) {
@@ -28804,6 +29031,7 @@ void main() {
       online = !!opts?.online;
       mode = opts?.mode || "solo";
       if (opts?.weapon) weapon = opts.weapon;
+      setWeaponModel(weapon.kind || "pistol", weapon.skin || "default");
       mag = weapon.mag;
       reserve = weapon.mag * 5;
       clearEntities();
@@ -28837,6 +29065,7 @@ void main() {
     },
     setWeapon(w) {
       weapon = w || weapon;
+      setWeaponModel(weapon.kind || "pistol", weapon.skin || "default");
       mag = weapon.mag;
       reserve = weapon.mag * 5;
       updateHud();
@@ -28882,9 +29111,130 @@ void main() {
   }
   renderer.render(scene, camera);
 
+  // src/data.js
+  var WEAPONS = [
+    { id: "glock", name: "GLOCK-18", kind: "pistol", category: "Pistolas", damage: 26, mag: 12, fireInterval: 0.17, spread: 0.035, range: 760, reload: 1.05, price: 40, tracer: 16769686 },
+    { id: "mp40", name: "MP40", kind: "smg", category: "Submetralhadoras", damage: 18, mag: 32, fireInterval: 0.085, spread: 0.062, range: 650, reload: 1.35, price: 55, tracer: 16764280 },
+    { id: "ak47", name: "AK-47", kind: "rifle", category: "Fuzil", damage: 33, mag: 30, fireInterval: 0.12, spread: 0.042, range: 980, reload: 1.55, price: 80, tracer: 16754268 },
+    { id: "sniper_awm", name: "AWM", kind: "sniper", category: "Fuzil de Precis\xE3o", damage: 90, mag: 5, fireInterval: 1.25, spread: 8e-3, range: 1500, reload: 2.5, price: 200, tracer: 9890815 },
+    { id: "mini_uzi", name: "MINI UZI", kind: "smg", category: "Pistolas Subatratais", damage: 15, mag: 32, fireInterval: 0.06, spread: 0.078, range: 560, reload: 1.2, price: 70, tracer: 16768140 }
+  ];
+  var BASE_SKINS = [
+    { id: "default", name: "Default", price: 0 },
+    { id: "amber_royal", name: "Amber Royal", price: 0 },
+    { id: "rusty_tactical", name: "Rusty Tactical", price: 0 },
+    { id: "neon_fury", name: "Neon Fury", price: 0 }
+  ];
+  var PREMIUM_SKINS = [
+    { id: "crimson_fang", name: "Crimson Fang", weapon: "glock", price: 900, rarity: "Legendary" },
+    { id: "neon_strike", name: "Neon Strike", weapon: "mp40", price: 750, rarity: "Epic" },
+    { id: "golden_reaper", name: "Golden Reaper", weapon: "sniper_awm", price: 1400, rarity: "Legendary" }
+  ];
+  var SHOP_ITEMS = [
+    ...PREMIUM_SKINS.map((s) => ({ id: s.id, name: s.name, type: "WeaponSkin", weaponId: s.weapon, skinId: s.id, price: s.price, rarity: s.rarity, icon: "\u25C6", description: "Weapon skin" })),
+    { id: "icon_sentinela", name: "Sentinela", type: "Icon", iconId: "icon_01", price: 400, rarity: "Rare", icon: "S", description: "Profile icon" },
+    { id: "icon_fenix", name: "Phoenix", type: "Icon", iconId: "icon_02", price: 450, rarity: "Rare", icon: "F", description: "Profile icon" },
+    { id: "icon_espectro", name: "Espectro", type: "Icon", iconId: "icon_03", price: 500, rarity: "Epic", icon: "E", description: "Profile icon" },
+    { id: "icon_calavera", name: "Calavera", type: "Icon", iconId: "icon_04", price: 400, rarity: "Rare", icon: "\u2620", description: "Profile icon" },
+    { id: "icon_lobo", name: "Lobo", type: "Icon", iconId: "icon_05", price: 550, rarity: "Epic", icon: "L", description: "Profile icon" },
+    { id: "icon_corvo", name: "Corvo", type: "Icon", iconId: "icon_06", price: 600, rarity: "Legendary", icon: "V", description: "Profile icon" },
+    { id: "banner_deadzone", name: "Deadzone", type: "Banner", bannerId: "banner_01", price: 500, rarity: "Rare", icon: "\u265B", description: "Profile banner" },
+    { id: "banner_lume", name: "Lume Studio", type: "Banner", bannerId: "banner_02", price: 600, rarity: "Rare", icon: "\u265B", description: "Profile banner" },
+    { id: "banner_royal", name: "Dead Royal", type: "Banner", bannerId: "banner_03", price: 600, rarity: "Epic", icon: "\u265B", description: "Profile banner" },
+    { id: "banner_neon", name: "Neon Fury", type: "Banner", bannerId: "banner_04", price: 750, rarity: "Epic", icon: "\u265B", description: "Profile banner" },
+    { id: "banner_cinza", name: "Tactical Gray", type: "Banner", bannerId: "banner_05", price: 500, rarity: "Rare", icon: "\u265B", description: "Profile banner" },
+    { id: "banner_carmesim", name: "Carmesim", type: "Banner", bannerId: "banner_06", price: 800, rarity: "Legendary", icon: "\u265B", description: "Profile banner" }
+  ];
+  var PROFILE_ICONS = [
+    { id: "icon_01", name: "Sentinela", glyph: "S", color: "#ff4655" },
+    { id: "icon_02", name: "Phoenix", glyph: "F", color: "#ff8c42" },
+    { id: "icon_03", name: "Espectro", glyph: "E", color: "#aa78ff" },
+    { id: "icon_04", name: "Calavera", glyph: "C", color: "#4cc9f0" },
+    { id: "icon_05", name: "Lobo", glyph: "L", color: "#3ddc97" },
+    { id: "icon_06", name: "Corvo", glyph: "V", color: "#f5c542" }
+  ];
+  var PROFILE_BANNERS = [
+    { id: "banner_01", name: "Deadzone", style: "diag" },
+    { id: "banner_02", name: "Lume Studio", style: "grid" },
+    { id: "banner_03", name: "Dead Royal", style: "crown" },
+    { id: "banner_04", name: "Neon Fury", style: "diag" },
+    { id: "banner_05", name: "Tactical Gray", style: "grid" },
+    { id: "banner_06", name: "Carmesim", style: "crown" }
+  ];
+  var RANKS = [
+    { level: 1, name: "Ferro", xp: 0, color: "#9aa5ae" },
+    { level: 2, name: "Bronze", xp: 100, color: "#cd7f32" },
+    { level: 3, name: "Prata", xp: 250, color: "#c0c8d0" },
+    { level: 4, name: "Ouro", xp: 500, color: "#f5c542" },
+    { level: 5, name: "Platina", xp: 850, color: "#a9e5e8" },
+    { level: 6, name: "Diamante", xp: 1300, color: "#4dc9f0" },
+    { level: 7, name: "Ascendente", xp: 1900, color: "#aa78ff" },
+    { level: 8, name: "Imortal", xp: 2700, color: "#ff4655" },
+    { level: 9, name: "Radiante", xp: 3800, color: "#ff8c42" },
+    { level: 10, name: "Lenda", xp: 5200, color: "#ffe296" }
+  ];
+  var REGIONS = ["Brazil", "USA", "Spain", "Portugal", "Mexico", "Argentina"];
+  var LANGUAGES = ["en-US", "pt-BR", "es-ES"];
+  var MAPS = [
+    { id: "deal_duo", name: "DEAL DUO", mode: "Deal Duo", teamSize: 2, maxWins: 3 },
+    { id: "squad_battle", name: "SQUAD BATTLE", mode: "Squad Battle", teamSize: 4, maxWins: 1 },
+    { id: "dead_royale", name: "DEAD ROYALE", mode: "Dead Royale", teamSize: 1, maxPlayers: 30, countdown: 180 }
+  ];
+  var SEED_ANNOUNCEMENTS = [
+    { id: "a1", category: "Updates", title: "Deadzone3D 1.2.0", body: "Full 3D edition: arena, weapons, skins, shop, chat, friends and admin console.", author: "Lume Studio INC", createdAt: Date.now() - 864e5 },
+    { id: "a2", category: "News", title: "Cross-play is live", body: "PC and mobile now share the same matchmaking pool. Choose PLAY WITH COMPUTER or PLAY WITH MOBILE.", author: "Lume Studio INC", createdAt: Date.now() - 1728e5 },
+    { id: "a3", category: "Patch Notes", title: "Weapon models", body: "All five weapons now have unique 3D models and skins.", author: "Lume Studio INC", createdAt: Date.now() - 2592e5 }
+  ];
+  function rankForXp(xp) {
+    let r = RANKS[0];
+    for (const rank of RANKS) if (xp >= rank.xp) r = rank;
+    return r;
+  }
+  function nextRank(xp) {
+    return RANKS.find((r) => r.xp > xp) || null;
+  }
+
   // src/app.js
   var { ipcRenderer } = __require("electron");
+  var fs = __require("fs");
+  var path = __require("path");
   var $2 = (id) => document.getElementById(id);
+  var esc = (s) => String(s ?? "").replace(/[<>]/g, "");
+  var show2 = (id) => $2(id).classList.remove("hidden");
+  var hide2 = (id) => $2(id).classList.add("hidden");
+  var toast = (id, text) => {
+    const e = $2(id);
+    if (e) e.textContent = text || "";
+  };
+  var PREFS_KEY = "dz3d-prefs";
+  function loadPrefs() {
+    try {
+      return JSON.parse(localStorage.getItem(PREFS_KEY) || "{}") || {};
+    } catch {
+      return {};
+    }
+  }
+  function savePrefs() {
+    const p = {
+      equipped: S.equipped,
+      skins: S.skins,
+      ownedSkins: S.ownedSkins,
+      ownedItems: S.ownedItems,
+      icon: S.icon,
+      banner: S.banner,
+      ownedIcons: S.ownedIcons,
+      ownedBanners: S.ownedBanners,
+      language: S.language,
+      fps: S.fps,
+      perf: S.perf,
+      platform: S.platform
+    };
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify(p));
+    } catch {
+    }
+  }
+  var prefs = loadPrefs();
   var S = {
     token: "",
     profile: null,
@@ -28892,41 +29242,52 @@ void main() {
     socket: null,
     server: "",
     version: "",
-    friends: [],
-    requests: [],
-    chat: [],
-    platform: "computer",
-    mode: "computer",
+    platform: prefs.platform || "computer",
     squad: 1,
+    mapIndex: 0,
     queueing: false,
     match: null,
     page: "play",
+    chatScope: "all",
+    vaultTab: "Profile",
+    annCat: "All",
+    cfgSection: 0,
+    friends: [],
+    requests: [],
+    chat: [],
     notifications: [],
-    weapons: [
-      { id: "glock", name: "GLOCK", dmg: 25, mag: 12, cls: "PISTOL" },
-      { id: "usp", name: "USP-S", dmg: 28, mag: 12, cls: "PISTOL" },
-      { id: "deagle", name: "DESERT EAGLE", dmg: 48, mag: 7, cls: "PISTOL" },
-      { id: "ak47", name: "AK-47", dmg: 32, mag: 30, cls: "RIFLE" },
-      { id: "m4a1", name: "M4A1-S", dmg: 29, mag: 25, cls: "RIFLE" },
-      { id: "awp", name: "AWP", dmg: 90, mag: 5, cls: "SNIPER" },
-      { id: "mp9", name: "MP9", dmg: 22, mag: 30, cls: "SMG" },
-      { id: "p90", name: "P90", dmg: 21, mag: 50, cls: "SMG" }
-    ],
-    equipped: "glock",
-    owned: ["glock", "usp", "deagle", "ak47", "m4a1", "awp", "mp9", "p90"]
+    announcements: [...SEED_ANNOUNCEMENTS],
+    equipped: prefs.equipped || "glock",
+    skins: prefs.skins || { glock: "default", mp40: "default", ak47: "default", sniper_awm: "default", mini_uzi: "default" },
+    ownedSkins: prefs.ownedSkins || ["default", "amber_royal", "rusty_tactical", "neon_fury"],
+    ownedItems: prefs.ownedItems || [],
+    icon: prefs.icon || "icon_01",
+    banner: prefs.banner || "banner_01",
+    ownedIcons: prefs.ownedIcons || ["icon_01"],
+    ownedBanners: prefs.ownedBanners || ["banner_01"],
+    language: prefs.language || "en-US",
+    fps: prefs.fps !== false,
+    perf: !!prefs.perf,
+    adminAuthed: false,
+    tags: [],
+    region: "Brazil",
+    description: "",
+    twoFactor: false,
+    coins: 0,
+    level: 1,
+    xp: 0,
+    wins: 0,
+    kills: 0
   };
-  var show2 = (id) => {
-    $2(id).classList.remove("hidden");
-  };
-  var hide2 = (id) => {
-    $2(id).classList.add("hidden");
-  };
-  function toast(id, text) {
-    const e = $2(id);
-    if (e) e.textContent = text || "";
+  function weapon2() {
+    return WEAPONS.find((w) => w.id === S.equipped) || WEAPONS[0];
   }
-  async function api(path, body) {
-    const r = await fetch(S.server + path, {
+  function fullWeapon() {
+    const w = weapon2();
+    return { ...w, skin: S.skins[w.id] || "default" };
+  }
+  async function api(p, body) {
+    const r = await fetch(S.server + p, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body || {})
@@ -28936,8 +29297,6 @@ void main() {
   (async () => {
     S.server = await ipcRenderer.invoke("server-url");
     S.version = await ipcRenderer.invoke("app-version");
-    $2("serverUrlLabel").textContent = S.server;
-    $2("versionLabel").textContent = "v" + S.version;
     const start = performance.now();
     const t = setInterval(() => {
       const p = Math.min(1, (performance.now() - start) / 1e3);
@@ -28959,34 +29318,49 @@ void main() {
     if (res.error) return toast("loginStatus", res.error);
     enterLobby(res.token, res.profile);
   });
-  $2("btnGuest").addEventListener("click", () => {
-    enterLobby("", { id: "DZ-GUEST", email: "guest@local", nick: "GUEST", displayName: "Guest", coins: 0, level: 1, xp: 0 });
-  });
+  $2("btnGuest").addEventListener("click", () => enterLobby("", {
+    id: "DZ-GUEST",
+    email: "guest@local",
+    nick: "GUEST",
+    displayName: "Guest",
+    coins: 0,
+    level: 1,
+    xp: 0,
+    wins: 0,
+    kills: 0
+  }));
   $2("btnSignout").addEventListener("click", () => {
     if (S.socket) S.socket.close();
-    S.online = false;
-    S.token = "";
-    S.profile = null;
+    Object.assign(S, { token: "", profile: null, online: false });
     hide2("lobby");
     show2("login");
   });
   function enterLobby(token, profile) {
     S.token = token;
     S.profile = profile;
-    $2("topNick").textContent = profile.displayName || profile.nick;
-    $2("topLevel").textContent = profile.level || 1;
-    $2("topCoins").textContent = profile.coins || 0;
+    S.coins = profile.coins || 0;
+    S.level = profile.level || 1;
+    S.xp = profile.xp || 0;
+    S.wins = profile.wins || 0;
+    S.kills = profile.kills || 0;
     $2("userId").textContent = "ID: " + profile.id;
+    S.region = profile.region || S.region;
+    S.description = profile.description || S.description;
     hide2("login");
     show2("lobby");
+    refreshTop();
     renderAll();
     if (token) connect();
   }
+  function refreshTop() {
+    $2("topNick").textContent = S.profile?.displayName || S.profile?.nick || "\u2014";
+    $2("topLevel").textContent = S.level;
+    $2("topCoins").textContent = S.coins;
+  }
   function connect() {
-    const wsUrl = S.server.replace(/^http/, "ws") + "/ws?token=" + encodeURIComponent(S.token);
     let ws;
     try {
-      ws = new WebSocket(wsUrl);
+      ws = new WebSocket(S.server.replace(/^http/, "ws") + "/ws?token=" + encodeURIComponent(S.token));
     } catch {
       return;
     }
@@ -29017,9 +29391,9 @@ void main() {
       }
       if (m.type === "queue") toast("queueStatus", m.count + " player(s) searching...");
       if (m.type === "match:start") {
-        toast("queueStatus", "Match found!");
         S.queueing = false;
         S.match = m.match;
+        toast("queueStatus", "Match found!");
         startMatch(true);
       }
       if (m.type === "chat") {
@@ -29027,9 +29401,9 @@ void main() {
         renderChat();
       }
       if (m.type === "friend:request") {
-        S.requests.push(m.from);
+        S.requests.push(m.from || m);
         renderFriends();
-        notify("Friend request from " + (m.nick || m.from));
+        pushNotify("Friend request from " + (m.nick || "player"));
       }
       if (m.type === "friend:list") {
         S.friends = m.friends || [];
@@ -29037,14 +29411,15 @@ void main() {
       }
       if (m.type === "match:state" && S.match && window.DZ3D) window.DZ3D.remoteState(m);
       if (m.type === "match:shot" && S.match && window.DZ3D) window.DZ3D.remoteShot(m);
-      if (m.type === "match:end") {
-        toast("result", "Match ended.");
-      }
       if (m.type === "error") toast(m.target === "friend" ? "friendStatus" : "queueStatus", m.message);
     };
   }
   function send(type, data) {
     if (S.socket && S.socket.readyState === 1) S.socket.send(JSON.stringify({ type, ...data }));
+  }
+  function pushNotify(text) {
+    S.notifications.unshift({ message: text, author: "System", createdAt: Date.now() });
+    renderNotifications();
   }
   document.querySelectorAll(".nav-item").forEach((b) => b.addEventListener("click", () => {
     document.querySelectorAll(".nav-item").forEach((x) => x.classList.remove("active"));
@@ -29052,22 +29427,32 @@ void main() {
     S.page = b.dataset.page;
     document.querySelectorAll(".page").forEach((p) => p.classList.add("hidden"));
     $2("page-" + S.page).classList.remove("hidden");
+    renderPage(S.page);
   }));
+  function goPage(name) {
+    const b = document.querySelector(`.nav-item[data-page="${name}"]`);
+    if (b) b.click();
+  }
   document.querySelectorAll("[data-platform]").forEach((b) => b.addEventListener("click", () => {
     document.querySelectorAll("[data-platform]").forEach((x) => x.classList.remove("active"));
     b.classList.add("active");
     S.platform = b.dataset.platform;
+    savePrefs();
   }));
   document.querySelectorAll("[data-squad]").forEach((b) => b.addEventListener("click", () => {
     document.querySelectorAll("[data-squad]").forEach((x) => x.classList.remove("active"));
     b.classList.add("active");
     S.squad = +b.dataset.squad;
   }));
-  document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {
-    document.querySelectorAll("[data-mode]").forEach((x) => x.classList.remove("active"));
-    b.classList.add("active");
-    S.mode = b.dataset.mode;
-  }));
+  $2("mapPrev").addEventListener("click", () => {
+    S.mapIndex = (S.mapIndex + MAPS.length - 1) % MAPS.length;
+    renderPlay();
+  });
+  $2("mapNext").addEventListener("click", () => {
+    S.mapIndex = (S.mapIndex + 1) % MAPS.length;
+    renderPlay();
+  });
+  $2("btnGroup").addEventListener("click", () => toast("queueStatus", "Group created. Invite friends from the FRIENDS page."));
   $2("btnFind").addEventListener("click", () => {
     if (!S.online) return toast("queueStatus", "Go online with Google to find a match.");
     if (S.queueing) {
@@ -29080,83 +29465,454 @@ void main() {
     S.queueing = true;
     $2("btnFind").textContent = "CANCEL SEARCH";
     toast("queueStatus", "Searching...");
-    send("queue:join", { mode: S.platform, teamSize: S.squad, gameMode: S.mode });
+    send("queue:join", { mode: S.platform, teamSize: S.squad, gameMode: MAPS[S.mapIndex].id });
   });
-  $2("btnAddFriend").addEventListener("click", () => {
-    const value = $2("addFriend").value.trim();
-    if (!value) return toast("friendStatus", "Enter a UserID, Nick or Gmail.");
-    if (S.online) {
-      send("friend:add", { value });
-      toast("friendStatus", "Request sent.");
-    } else toast("friendStatus", "Go online with Google to add friends.");
-  });
-  $2("btnChat").addEventListener("click", () => {
-    const text = $2("chatInput").value.trim();
-    if (!text) return;
-    send("chat", { text, scope: "all" });
-    $2("chatInput").value = "";
-  });
+  function renderPage(p) {
+    ({
+      play: renderPlay,
+      weapons: renderWeapons,
+      skins: renderSkins,
+      announcements: renderAnnouncements,
+      vault: renderVault,
+      shop: renderShop,
+      friends: renderFriends,
+      notifications: renderNotifications,
+      ranks: renderRanks,
+      settings: renderSettings,
+      admin: renderAdmin
+    })[p]?.();
+  }
+  function renderAll() {
+    refreshTop();
+    renderPlay();
+    renderWeapons();
+    renderSkins();
+    renderAnnouncements();
+    renderVault();
+    renderShop();
+    renderFriends();
+    renderNotifications();
+    renderRanks();
+    renderSettings();
+    renderProfile();
+    renderRank();
+    renderChat();
+    $2("pUserId").textContent = S.profile?.id || "\u2014";
+    $2("pAge").textContent = S.profile ? "new" : "\u2014";
+    $2("pLevel").textContent = S.level;
+    $2("pDesc").textContent = S.description || "\u2014";
+  }
+  function renderPlay() {
+    const m = MAPS[S.mapIndex];
+    $2("mapName").textContent = m.name;
+    $2("mapInfo").textContent = m.mode + (m.maxWins ? " \xB7 FIRST TO " + m.maxWins : "");
+  }
+  function renderWeapons() {
+    $2("weaponList").innerHTML = WEAPONS.map((w2) => {
+      const skin = S.skins[w2.id] || "default";
+      return `<div class="tile ${S.equipped === w2.id ? "equipped" : ""}" data-weapon="${w2.id}"><b>${w2.name}</b><small>${w2.category} \xB7 ${BASE_SKINS.length + PREMIUM_SKINS.length} SKINS \xB7 ${skin}</small></div>`;
+    }).join("");
+    const w = weapon2();
+    $2("previewTitle").textContent = "WEAPON PREVIEW \u2014 " + w.name;
+    $2("previewStats").textContent = `${w.damage} DMG \xB7 ${w.mag} rounds \xB7 ${(1 / w.fireInterval).toFixed(1)}/s \xB7 ${w.range} range \xB7 skin: ${S.skins[w.id] || "default"}`;
+  }
+  function renderSkins() {
+    const all = [...BASE_SKINS, ...PREMIUM_SKINS.map((s) => ({ id: s.id, name: s.name, price: s.price, weapon: s.weapon }))];
+    $2("skinList").innerHTML = all.map((k) => {
+      const owned = S.ownedSkins.includes(k.id);
+      const active = (S.skins[weapon2().id] || "default") === k.id;
+      return `<div class="tile ${active ? "equipped" : ""}" data-skin="${k.id}"><b>${k.name}</b><small>${owned ? active ? "EQUIPPED" : "Owned" : k.price + " coins"}${k.weapon ? " \xB7 " + k.weapon.toUpperCase() : ""}</small></div>`;
+    }).join("");
+  }
+  function renderAnnouncements() {
+    $2("annCats").innerHTML = ["All", "Updates", "News", "Events", "Patch Notes"].map((c) => `<button class="chip ${S.annCat === c ? "active" : ""}" data-anncat="${c}">${c.toUpperCase()}</button>`).join("");
+    const list = S.announcements.filter((a) => S.annCat === "All" || a.category === S.annCat);
+    $2("newsList").innerHTML = list.length ? list.map((a) => `<div class="entry"><b class="red">${a.category}</b><span class="grow"><b>${esc(a.title)}</b><br><small>${esc(a.body)}</small></span><small>${esc(a.author)} \xB7 ${new Date(a.createdAt).toLocaleDateString()}</small></div>`).join("") : '<div class="entry">NO ANNOUNCEMENTS HERE</div>';
+  }
+  function renderVault() {
+    document.querySelectorAll("[data-vault]").forEach((b) => b.classList.toggle("active", b.dataset.vault === S.vaultTab));
+    if (S.vaultTab === "Profile") {
+      $2("vaultContent").innerHTML = `<div class="card"><div class="row"><span class="key">BANNER EQUIPADO</span><span class="value">${esc(PROFILE_BANNERS.find((b) => b.id === S.banner)?.name || S.banner)}</span></div>
+      <div class="row"><span class="key">USERID</span><span class="value">${esc(S.profile?.id || "\u2014")}</span></div>
+      <div class="row"><span class="key">DEAD COINS</span><span class="value gold">${S.coins}</span></div>
+      <div class="row"><span class="key">ICON</span><span class="value">${esc(PROFILE_ICONS.find((i) => i.id === S.icon)?.name || S.icon)}</span></div>
+      <div class="row"><span class="key">BANNER</span><span class="value">${esc(S.banner)}</span></div></div>`;
+    } else {
+      const items = S.vaultTab === "Icons" ? PROFILE_ICONS.filter((i) => S.ownedIcons.includes(i.id)) : PROFILE_BANNERS.filter((b) => S.ownedBanners.includes(b.id));
+      $2("vaultContent").innerHTML = items.map((i) => `<div class="tile ${(S.vaultTab === "Icons" ? S.icon : S.banner) === i.id ? "equipped" : ""}" data-vaultitem="${i.id}" data-kind="${S.vaultTab}"><b>${esc(i.name)}</b><small>${(S.vaultTab === "Icons" ? S.icon : S.banner) === i.id ? "EQUIPADO" : "EQUIP"}</small></div>`).join("") || '<div class="entry">No items yet.</div>';
+    }
+  }
+  function renderShop() {
+    $2("shopList").innerHTML = SHOP_ITEMS.map((i) => {
+      const owned = S.ownedItems.includes(i.id);
+      return `<div class="tile"><b style="color:${i.rarity === "Legendary" ? "#f5c542" : i.rarity === "Epic" ? "#c9a0ff" : "#4dc9f0"}">${i.icon} ${esc(i.name)}</b><small>${i.rarity} \xB7 ${i.type}<br>${owned ? "OWNED" : i.price + " DC"}</small><button class="cta small" data-buy="${i.id}" data-owned="${owned}">${owned ? "EQUIP" : "BUY \u2022 " + i.price}</button></div>`;
+    }).join("");
+  }
   function renderFriends() {
-    $2("friendList").innerHTML = S.friends.length ? S.friends.map((f) => `<div class="entry"><span class="grow">${esc(f.displayName || f.nick)} <small>${esc(f.id)}</small></span></div>`).join("") : '<div class="entry">No friends yet.</div>';
-    $2("requestList").innerHTML = S.requests.length ? S.requests.map((r) => `<div class="entry"><span class="grow">${esc(r.nick || r)}</span><button class="cta small" data-accept="${esc(r.id || r)}">ACCEPT</button></div>`).join("") : '<div class="entry">No pending requests.</div>';
-    document.querySelectorAll("[data-accept]").forEach((b) => b.addEventListener("click", () => {
-      send("friend:accept", { id: b.dataset.accept });
-    }));
+    const onlineN = S.friends.length;
+    $2("onlineCount").textContent = "ONLINE \u2014 " + onlineN;
+    $2("friendList").innerHTML = S.friends.length ? S.friends.map((f) => `<div class="entry"><span class="grow">${esc(f.displayName || f.nick)} <small>${esc(f.id)}</small></span><button class="chip" data-invite="${esc(f.id)}">INVITE</button><button class="chip" data-remove="${esc(f.id)}">REMOVE</button></div>`).join("") : '<div class="entry">NO FRIENDS YET \u2014 Use ADD FRIEND to get started.</div>';
+    $2("requestList").innerHTML = S.requests.length ? S.requests.map((r) => `<div class="entry"><span class="grow">${esc(r.nick || r)}</span><button class="chip" data-accept="${esc(r.id || r)}">ACCEPT</button><button class="chip" data-decline="${esc(r.id || r)}">DECLINE</button></div>`).join("") : '<div class="entry">No pending requests.</div>';
+  }
+  function renderNotifications() {
+    $2("notifList").innerHTML = S.notifications.length ? S.notifications.map((n) => `<div class="entry"><span class="grow">${esc(n.message)}</span><small>${esc(n.author || "System")} \xB7 ${new Date(n.createdAt || Date.now()).toLocaleDateString()}</small></div>`).join("") : '<div class="entry">NO NOTIFICATIONS</div>';
+  }
+  function renderRanks() {
+    const r = rankForXp(S.xp), nx = nextRank(S.xp);
+    $2("rankLevel").textContent = S.level;
+    $2("rankXp").textContent = S.xp;
+    $2("rankNext").textContent = nx ? nx.name + " (" + nx.xp + " XP)" : "MAX";
+    $2("rankStats").textContent = S.wins + " / " + S.kills;
+    $2("leaderList").innerHTML = `<div class="entry"><span class="grow">${esc(S.profile?.nick || "\u2014")}</span><b>${r.name}</b><small>${S.xp} XP</small></div>`;
+    $2("rankLadder").innerHTML = RANKS.map((x) => `<div class="entry"><span class="grow" style="color:${x.color}">${x.name}</span><small>${x.xp} XP</small></div>`).join("");
+  }
+  function renderSettings() {
+    document.querySelectorAll("[data-cfg]").forEach((b) => b.classList.toggle("active", +b.dataset.cfg === S.cfgSection));
+    if (S.cfgSection === 0) $2("cfgContent").innerHTML = `<h3>ACCOUNT INFORMATION</h3>
+    <div class="row"><span class="key">NICK</span><span class="value">${esc(S.profile?.nick || "\u2014")}</span></div>
+    <div class="row"><span class="key">DISPLAY NAME</span><span class="value">${esc(S.profile?.displayName || "\u2014")}</span></div>
+    <div class="row"><span class="key">GMAIL</span><span class="value">${esc(S.profile?.email || "\u2014")}</span></div>
+    <div class="row"><span class="key">USER ID</span><span class="value">${esc(S.profile?.id || "\u2014")}</span></div>
+    <div class="row"><span class="key">LOGIN METHOD</span><span class="value">${S.token ? "Google" : "Guest"}</span></div>
+    <div class="row"><span class="key">REGION</span><span class="value">${esc(S.region)}</span></div>
+    <div class="row"><span class="key">LANGUAGE</span><span class="value">${esc(S.language)}</span></div>`;
+    else if (S.cfgSection === 1) $2("cfgContent").innerHTML = `<h3>SECURITY SETTINGS</h3>
+    <div class="row"><span class="key">ACCOUNT</span><span class="value">${S.token ? "Protected by Google" : "Guest session"}</span></div>
+    <button class="chip" id="btn2fa">2FA: ${S.twoFactor ? "ENABLED" : "DISABLED"}</button>`;
+    else $2("cfgContent").innerHTML = `<h3>APPLICATION</h3>
+    <div class="row"><span class="key">VERSION</span><span class="value">${S.version}</span></div>
+    <div class="row"><span class="key">PUBLISHER</span><span class="value">Lume Studio INC</span></div>
+    <div class="row"><span class="key">THEME</span><span class="value">DeadTheme</span></div>
+    <div class="row"><span class="key">PLATFORM</span><span class="value">Windows \xB7 3D</span></div>
+    <div class="row"><span class="key">SERVER</span><span class="value">${esc(S.server)}</span></div>
+    <div class="row"><span class="key">FPS</span><span class="value">${S.fps ? "ON" : "OFF"}</span></div>
+    <div class="row"><span class="key">PERFORMANCE MODE</span><span class="value">${S.perf ? "ON" : "OFF"}</span></div>
+    <div class="row"><span class="key">PLAY WITH</span><span class="value">${S.platform === "mobile" ? "MOBILE" : "COMPUTER"}</span></div>
+    <button class="chip" id="btnLang">LANGUAGE: ${S.language}</button><button class="chip" id="btnFps">FPS TOGGLE</button><button class="chip" id="btnPerf">PERFORMANCE MODE</button>`;
+  }
+  function renderAdmin() {
+    if (!S.adminAuthed) {
+      show2("adminLogin");
+      hide2("adminPanel");
+      return;
+    }
+    hide2("adminLogin");
+    show2("adminPanel");
+    const body = $2("adminBody");
+    const target = `<div class="row"><input id="adminTarget" placeholder="GMAIL / USERID / PLAYER NICK"></div>`;
+    if (S.adminAction === "notify") body.innerHTML = `<h3>NOTIFY / SEND NOTIFICATION</h3>${target}<div class="row"><input id="adminMessage" placeholder="MESSAGE"><button class="cta small" id="btnNotifySend">SEND NOTIFICATION</button></div><p id="adminResult" class="status"></p>`;
+    else if (S.adminAction === "announce") body.innerHTML = `<h3>ANNOUNCE / PUBLISH ANNOUNCEMENT</h3><div class="row"><input id="annTitle" placeholder="TITLE"><input id="annAuthor" placeholder="AUTHOR" value="Lume Studio INC"></div><div class="row"><input id="annBody" placeholder="TEXTO"><button class="cta small" id="btnAnnPublish">PUBLISH</button></div><p id="adminResult" class="status"></p>`;
+    else if (S.adminAction === "gmail") body.innerHTML = `<h3>ADMIN GMAIL / ADD ADMINISTRATOR</h3><div class="row"><input id="adminGmail" placeholder="GMAIL ALLOWED TO OPEN ADMIN"><button class="cta small" id="btnGmailAdd">ADD</button></div><p id="adminResult" class="status"></p>`;
+    else body.innerHTML = `<h3>GIVE / ITENS \u2022 STATUS \u2022 TAGS</h3>${target}
+    <div class="row"><button class="chip" data-give="item">ITEM</button><button class="chip" data-give="stats">STATUS</button><button class="chip" data-give="tag">TAG</button></div>
+    <div id="giveBody"><div class="row"><input id="giveItem" placeholder="SEARCH ITEM (ID OR NAME)"><button class="cta small" id="btnGiveItem">DAR ITEM</button></div></div>
+    <p id="adminResult" class="status"></p>`;
+  }
+  function renderProfile() {
+    $2("profileBody").innerHTML = `<div class="row"><span class="key">USERID</span><span class="value">${esc(S.profile?.id || "\u2014")}</span></div>
+    <div class="row"><span class="key">GMAIL</span><span class="value">${esc(S.profile?.email || "\u2014")}</span></div>
+    <div class="row"><span class="key">REGION</span><span class="value">${esc(S.region)}</span></div>
+    <div class="row"><span class="key">NICK (LOCKED)</span><span class="value">${esc(S.profile?.nick || "\u2014")}</span></div>
+    <div class="row"><span class="key">DEAD COINS</span><span class="value gold">${S.coins}</span></div>
+    <div class="row"><span class="key">RANK</span><span class="value">${rankForXp(S.xp).name}</span></div>
+    <div class="row"><span class="key">TAGS</span><span class="value">${S.tags.join(", ") || "\u2014"}</span></div>
+    <h3>EDITAR PROFILE</h3>
+    <div class="row"><input id="editDisplay" value="${esc(S.profile?.displayName || "")}" placeholder="DISPLAYNAME"></div>
+    <div class="row"><input id="editDesc" value="${esc(S.description)}" placeholder="DESCRIPTION"></div>
+    <div class="row"><select id="editRegion">${REGIONS.map((r) => `<option ${r === S.region ? "selected" : ""}>${r}</option>`).join("")}</select></div>`;
+  }
+  function renderRank() {
+    const r = rankForXp(S.xp), nx = nextRank(S.xp);
+    $2("rankBody").innerHTML = `<div class="row"><span class="key">LEVEL</span><span class="value">${S.level}</span></div>
+    <div class="row"><span class="key">XP ATUAL</span><span class="value">${S.xp}</span></div>
+    <div class="row"><span class="key">NEXT RANK</span><span class="value">${nx ? nx.name : "MAX"}</span></div>
+    <div class="row"><span class="key">WINS / KILLS</span><span class="value">${S.wins} / ${S.kills}</span></div>`;
   }
   function renderChat() {
-    $2("chatBox").innerHTML = S.chat.slice(-40).map((c) => `<div class="${c.from === S.profile?.id ? "me" : ""}"><b>${esc(c.author)}:</b> ${esc(c.text)}</div>`).join("");
+    $2("chatBox").innerHTML = S.chat.slice(-60).map((c) => `<div class="${c.from === S.profile?.id ? "me" : ""}"><b>${esc(c.author)}:</b> ${esc(c.text)}</div>`).join("");
     $2("chatBox").scrollTop = $2("chatBox").scrollHeight;
   }
-  var esc = (s) => String(s ?? "").replace(/[<>]/g, "");
-  function renderAll() {
-    $2("weaponList").innerHTML = S.weapons.map((w) => tile(w.id, w.name, `${w.cls} \xB7 ${w.dmg} DMG \xB7 ${w.mag} rounds`, S.equipped === w.id, "equip")).join("");
-    $2("vaultList").innerHTML = S.owned.map((id) => tile(id, id.toUpperCase(), "Owned", false, "")).join("");
-    $2("shopList").innerHTML = S.weapons.filter((w) => !S.owned.includes(w.id)).map((w) => tile(w.id, w.name, "500 coins", false, "buy")).join("") || '<div class="entry">Everything owned.</div>';
-    $2("newsList").innerHTML = [
-      ["UPDATE", "Deadzone3D v" + S.version + " \u2014 full 3D release."],
-      ["NEWS", "Cross-play: PC and mobile share the same matchmaking."],
-      ["PATCH NOTES", "Google sign-in, friends, chat, ranks and shop."]
-    ].map(([c, t]) => `<div class="entry"><b class="red">${c}</b><span class="grow">${esc(t)}</span></div>`).join("");
-    $2("leaderList").innerHTML = `<div class="entry"><span class="grow">${esc(S.profile?.nick || "\u2014")}</span><b>LV ${S.profile?.level || 1}</b></div>`;
-    $2("notifList").innerHTML = S.notifications.length ? S.notifications.map((n) => `<div class="entry">${esc(n)}</div>`).join("") : '<div class="entry">No notifications.</div>';
-    renderFriends();
-    renderChat();
-  }
-  function tile(id, name, sub, equipped, action) {
-    return `<div class="tile ${equipped ? "equipped" : ""}" data-id="${esc(id)}" data-action="${action}"><b>${esc(name)}</b><small>${esc(sub)}</small></div>`;
-  }
-  document.querySelectorAll("#weaponList,#vaultList,#shopList").forEach((el) => el.addEventListener("click", (e) => {
-    const t = e.target.closest(".tile");
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-weapon],[data-skin],[data-vaultitem],[data-buy],[data-anncat],[data-vault],[data-cfg],[data-give],[data-scope],[data-invite],[data-remove],[data-accept],[data-decline]");
     if (!t) return;
-    if (t.dataset.action === "equip") {
-      S.equipped = t.dataset.id;
-      toast("friendStatus", "");
-      renderAll();
-      if (window.DZ3D) window.DZ3D.setWeapon(S.weapons.find((w) => w.id === S.equipped));
+    if (t.dataset.weapon) {
+      S.equipped = t.dataset.weapon;
+      if (window.DZ3D) window.DZ3D.setWeapon(fullWeapon());
+      savePrefs();
+      renderWeapons();
+      renderSkins();
     }
-    if (t.dataset.action === "buy") toast("friendStatus", "Purchase requires the online shop service.");
-  }));
-  $2("btnGive").addEventListener("click", () => toast("adminStatus", "Admin tools require server-side permissions."));
-  function notify(text) {
-    S.notifications.push(text);
-    if (S.page === "notifications") renderAll();
+    if (t.dataset.skin) {
+      const id = t.dataset.skin, item = SHOP_ITEMS.find((i) => i.skinId === id);
+      if (!S.ownedSkins.includes(id)) {
+        if (item && S.ownedItems.includes(item.id)) {
+          S.ownedSkins.push(id);
+        } else return toast("friendStatus", "COMPRE NA DEAD ROYAL");
+      }
+      S.skins[weapon2().id] = id;
+      if (window.DZ3D) window.DZ3D.setWeapon(fullWeapon());
+      savePrefs();
+      renderSkins();
+      renderWeapons();
+    }
+    if (t.dataset.vaultitem) {
+      if (t.dataset.kind === "Icons") S.icon = t.dataset.vaultitem;
+      else S.banner = t.dataset.vaultitem;
+      savePrefs();
+      renderVault();
+    }
+    if (t.dataset.buy) {
+      const item = SHOP_ITEMS.find((i) => i.id === t.dataset.buy);
+      if (!item) return;
+      if (S.ownedItems.includes(item.id)) {
+        if (item.iconId) {
+          S.icon = item.iconId;
+          S.ownedIcons.push(item.iconId);
+        }
+        if (item.bannerId) {
+          S.banner = item.bannerId;
+          S.ownedBanners.push(item.bannerId);
+        }
+        if (item.skinId) {
+          S.ownedSkins.push(item.skinId);
+          S.skins[item.weaponId] = item.skinId;
+          if (window.DZ3D) window.DZ3D.setWeapon(fullWeapon());
+        }
+        toast("friendStatus", item.name + " equipped.");
+      } else if (S.coins >= item.price) {
+        S.coins -= item.price;
+        S.ownedItems.push(item.id);
+        if (item.iconId) S.ownedIcons.push(item.iconId);
+        if (item.bannerId) S.ownedBanners.push(item.bannerId);
+        toast("friendStatus", item.name + " purchased.");
+        refreshTop();
+      } else toast("friendStatus", "Not enough Dead Coins.");
+      savePrefs();
+      renderShop();
+      renderVault();
+      renderSkins();
+    }
+    if (t.dataset.anncat) {
+      S.annCat = t.dataset.anncat;
+      renderAnnouncements();
+    }
+    if (t.dataset.vault) {
+      S.vaultTab = t.dataset.vault;
+      renderVault();
+    }
+    if (t.dataset.cfg) {
+      S.cfgSection = +t.dataset.cfg;
+      renderSettings();
+    }
+    if (t.dataset.give) {
+      S.adminAction = t.dataset.give;
+      renderAdmin();
+    }
+    if (t.dataset.scope) {
+      S.chatScope = t.dataset.scope;
+      document.querySelectorAll("[data-scope]").forEach((x) => x.classList.toggle("active", x === t));
+    }
+    if (t.dataset.invite) {
+      toast("friendStatus", "Invite sent.");
+      send("chat", { text: "[group invite]", scope: "team" });
+    }
+    if (t.dataset.remove) {
+      toast("friendStatus", "Friend removed locally.");
+      S.friends = S.friends.filter((f) => f.id !== t.dataset.remove);
+      renderFriends();
+    }
+    if (t.dataset.accept) {
+      send("friend:accept", { id: t.dataset.accept });
+    }
+    if (t.dataset.decline) {
+      send("friend:decline", { id: t.dataset.decline });
+    }
+  });
+  $2("annAdminBtn").addEventListener("click", () => goPage("admin"));
+  $2("topProfile").addEventListener("click", () => {
+    renderProfile();
+    show2("modalProfile");
+  });
+  $2("topRank").addEventListener("click", () => {
+    renderRank();
+    show2("modalRank");
+  });
+  $2("topBell").addEventListener("click", () => goPage("notifications"));
+  $2("btnProfileClose").addEventListener("click", () => hide2("modalProfile"));
+  $2("btnRankClose").addEventListener("click", () => hide2("modalRank"));
+  $2("btnSaveProfile").addEventListener("click", () => {
+    S.description = $2("editDesc").value.slice(0, 140);
+    if (S.profile) S.profile.displayName = $2("editDisplay").value;
+    S.region = $2("editRegion").value;
+    savePrefs();
+    renderAll();
+    hide2("modalProfile");
+  });
+  $2("btnLogout").addEventListener("click", () => {
+    hide2("modalProfile");
+    $2("btnSignout").click();
+  });
+  $2("btnAddFriend").addEventListener("click", () => {
+    const v = $2("addFriend").value.trim();
+    if (v.length < 2) return toast("friendStatus", "TYPE AT LEAST 2 CHARACTERS");
+    if (!S.online) return toast("friendStatus", "Go online with Google to add friends.");
+    send("friend:add", { value: v });
+    toast("friendStatus", "REQUEST SENT");
+  });
+  $2("btnChatOpen").addEventListener("click", () => show2("modalChat"));
+  $2("topChat").addEventListener("click", () => show2("modalChat"));
+  $2("btnChatClose").addEventListener("click", () => hide2("modalChat"));
+  function sendChat() {
+    const input = $2("chatInput");
+    const text = input.value.trim();
+    if (!text) return;
+    send("chat", { text, scope: S.chatScope });
+    input.value = "";
   }
+  $2("btnChat").addEventListener("click", sendChat);
+  $2("chatInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") sendChat();
+  });
+  $2("cfgContent").addEventListener("click", (e) => {
+    const id = e.target.id;
+    if (id === "btn2fa") {
+      S.twoFactor = !S.twoFactor;
+      renderSettings();
+    }
+    if (id === "btnFps") {
+      S.fps = !S.fps;
+      savePrefs();
+      renderSettings();
+    }
+    if (id === "btnPerf") {
+      S.perf = !S.perf;
+      savePrefs();
+      renderSettings();
+    }
+    if (id === "btnLang") {
+      S.language = LANGUAGES[(LANGUAGES.indexOf(S.language) + 1) % LANGUAGES.length];
+      savePrefs();
+      renderSettings();
+    }
+  });
+  function adminConfig() {
+    try {
+      const local = path.join(process.env.LOCALAPPDATA || "", "Deadzone3D", "admin.json");
+      if (fs.existsSync(local)) return JSON.parse(fs.readFileSync(local, "utf8"));
+    } catch {
+    }
+    return { User: "sr.idev", Password: "", Allowed: ["sr.idev", "sr.idev@gmail.com"] };
+  }
+  $2("btnAdminAuth").addEventListener("click", () => {
+    const c = adminConfig();
+    const u = $2("adminUser").value.trim(), p = $2("adminPass").value;
+    if ((u === c.User || (c.Allowed || []).some((a) => a.toLowerCase() === u.toLowerCase())) && (!c.Password || p === c.Password)) {
+      S.adminAuthed = true;
+      S.adminAction = "give";
+      renderAdmin();
+    } else toast("adminStatus", "Acesso administrativo restrito.");
+  });
+  document.querySelectorAll("[data-admin]").forEach((b) => b.addEventListener("click", () => {
+    S.adminAction = b.dataset.admin;
+    renderAdmin();
+  }));
+  $2("adminBody").addEventListener("click", (e) => {
+    const id = e.target.id;
+    if (id === "btnGiveItem") {
+      const q = $2("giveItem").value.trim().toLowerCase();
+      const item = SHOP_ITEMS.find((i) => i.id.toLowerCase().includes(q) || i.name.toLowerCase().includes(q));
+      if (item) {
+        S.ownedItems.push(item.id);
+        if (item.iconId) S.ownedIcons.push(item.iconId);
+        if (item.bannerId) S.ownedBanners.push(item.bannerId);
+        if (item.skinId) S.ownedSkins.push(item.skinId);
+        toast("adminResult", "Item given: " + item.name);
+        savePrefs();
+        renderShop();
+        renderVault();
+      } else toast("adminResult", "Item not found.");
+    }
+    if (id === "btnNotifySend") {
+      const msg = $2("adminMessage").value.trim();
+      if (msg) {
+        pushNotify(msg);
+        toast("adminResult", "Notification sent.");
+      }
+    }
+    if (id === "btnAnnPublish") {
+      const title = $2("annTitle").value.trim(), body = $2("annBody").value.trim();
+      if (title) {
+        S.announcements.unshift({ id: String(Date.now()), category: "Updates", title, body, author: $2("annAuthor").value || "Lume Studio INC", createdAt: Date.now() });
+        toast("adminResult", "Announcement published.");
+        renderAnnouncements();
+      }
+    }
+    if (id === "btnGmailAdd") {
+      toast("adminResult", "Administrator saved locally.");
+    }
+  });
+  $2("adminTerminal").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      $2("btnAdminCmd").click();
+    }
+  });
+  $2("btnAdminCmd").addEventListener("click", () => {
+    const cmd = $2("adminCmd").value.trim();
+    if (!cmd) return;
+    const out = $2("adminTerminal");
+    const line = (c) => {
+      out.innerHTML += `<div>&gt; ${esc(c)}</div>`;
+      out.scrollTop = out.scrollHeight;
+    };
+    line(cmd);
+    if (cmd === "help") line("version, clear, logout, accounts, coins <n>, notify <message>, announce <title>");
+    else if (cmd === "version") line("Deadzone3D " + S.version);
+    else if (cmd === "clear") out.innerHTML = "";
+    else if (cmd === "logout") {
+      S.adminAuthed = false;
+      renderAdmin();
+    } else if (cmd === "accounts") line("Local session: " + (S.profile?.nick || "guest"));
+    else if (cmd.startsWith("coins ")) {
+      S.coins += parseInt(cmd.split(" ")[1]) || 0;
+      refreshTop();
+      line("Coins: " + S.coins);
+    } else if (cmd.startsWith("notify ")) {
+      pushNotify(cmd.slice(7));
+      line("Notification sent.");
+    } else if (cmd.startsWith("announce ")) {
+      S.announcements.unshift({ id: String(Date.now()), category: "Updates", title: cmd.slice(9), body: "", author: "Lume Studio INC", createdAt: Date.now() });
+      renderAnnouncements();
+      line("Announcement published.");
+    } else line("Unknown command.");
+    $2("adminCmd").value = "";
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey && e.shiftKey && e.code === "KeyP") {
+      e.preventDefault();
+      goPage("admin");
+    }
+    if (e.code === "KeyT" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && !$2("hud").classList.contains("hidden")) show2("modalChat");
+  });
   var stateTimer = null;
   function startMatch(online2) {
     hide2("lobby");
     window.DZ3D.start({
       online: online2,
-      mode: S.mode === "royale" ? "royale" : "duo",
-      weapon: S.weapons.find((w) => w.id === S.equipped),
+      mode: MAPS[S.mapIndex].id === "dead_royale" ? "royale" : "duo",
+      weapon: fullWeapon(),
       onShot: (d) => {
         if (online2) send("match:shot", d);
       },
       onEnd: (stats) => {
         if (online2) send("match:end", stats);
+        S.kills += stats.kills || 0;
+        S.xp += (stats.kills || 0) * 10 + 25;
         $2("result").textContent = stats.kills + " kills \xB7 " + (S.match ? S.match.id : "SOLO");
+        refreshTop();
       }
     });
-    $2("hudMode").textContent = (S.platform === "mobile" ? "MOBILE" : "PC") + " \xB7 " + (S.mode === "royale" ? "ROYALE" : "NORMAL");
+    $2("hudMode").textContent = (S.platform === "mobile" ? "MOBILE" : "PC") + " \xB7 " + MAPS[S.mapIndex].name;
     if (online2) {
       clearInterval(stateTimer);
       stateTimer = setInterval(() => {
@@ -29166,6 +29922,7 @@ void main() {
   }
   $2("btnPause").addEventListener("click", () => {
     if (window.DZ3D) window.DZ3D.togglePause();
+    $2("scoreboard").classList.add("hidden");
   });
   $2("resume").addEventListener("click", () => {
     hide2("pause");
@@ -29185,10 +29942,34 @@ void main() {
     hide2("hud");
     hide2("pause");
     hide2("gameover");
+    hide2("scoreboard");
     show2("lobby");
+    renderAll();
   }
   $2("quit").addEventListener("click", quitToLobby);
   $2("quit2").addEventListener("click", quitToLobby);
+  var tabDown = false;
+  addEventListener("keydown", (e) => {
+    if (e.code === "Tab" && !$2("hud").classList.contains("hidden")) {
+      e.preventDefault();
+      tabDown = true;
+      $2("scoreRows").innerHTML = `<div class="entry"><span class="grow">PLAYER</span><b>KILLS</b><small>DAMAGE</small></div><div class="entry"><span class="grow">${esc(S.profile?.nick || "YOU")}</span><b id="sbKills">0</b><small>${esc(weapon2().name)}</small></div>`;
+      show2("scoreboard");
+    }
+    if (e.code === "Enter" && !$2("gameChat").classList.contains("hidden")) {
+      const i = $2("gameChatInput");
+      if (i.value.trim()) {
+        send("chat", { text: i.value.trim(), scope: "team" });
+        i.value = "";
+      }
+    }
+  });
+  addEventListener("keyup", (e) => {
+    if (e.code === "Tab") {
+      tabDown = false;
+      hide2("scoreboard");
+    }
+  });
 })();
 /*! Bundled license information:
 

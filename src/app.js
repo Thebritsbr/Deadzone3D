@@ -1,41 +1,60 @@
-// Deadzone3D — screens, account systems, online client and UI.
-const { ipcRenderer } = require('electron');
-const $ = id => document.getElementById(id);
+// Deadzone3D — full UI and systems ported from Deadzone2D.
+import { WEAPONS, BASE_SKINS, PREMIUM_SKINS, SHOP_ITEMS, PROFILE_ICONS, PROFILE_BANNERS,
+  RANKS, REGIONS, ADMIN_TAGS, LANGUAGES, MAPS, SEED_ANNOUNCEMENTS, rankForXp, nextRank } from './data.js';
 
+const { ipcRenderer } = require('electron');
+const fs = require('fs');
+const path = require('path');
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[<>]/g, '');
+const show = id => $(id).classList.remove('hidden');
+const hide = id => $(id).classList.add('hidden');
+const toast = (id, text) => { const e = $(id); if (e) e.textContent = text || ''; };
+
+const PREFS_KEY = 'dz3d-prefs';
+function loadPrefs() {
+  try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') || {}; } catch { return {}; }
+}
+function savePrefs() {
+  const p = {
+    equipped: S.equipped, skins: S.skins, ownedSkins: S.ownedSkins,
+    ownedItems: S.ownedItems, icon: S.icon, banner: S.banner,
+    ownedIcons: S.ownedIcons, ownedBanners: S.ownedBanners,
+    language: S.language, fps: S.fps, perf: S.perf, platform: S.platform
+  };
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch {}
+}
+
+const prefs = loadPrefs();
 const S = {
   token: '', profile: null, online: false, socket: null, server: '', version: '',
-  friends: [], requests: [], chat: [], platform: 'computer', mode: 'computer',
-  squad: 1, queueing: false, match: null, page: 'play', notifications: [],
-  weapons: [
-    { id: 'glock', name: 'GLOCK', dmg: 25, mag: 12, cls: 'PISTOL' },
-    { id: 'usp', name: 'USP-S', dmg: 28, mag: 12, cls: 'PISTOL' },
-    { id: 'deagle', name: 'DESERT EAGLE', dmg: 48, mag: 7, cls: 'PISTOL' },
-    { id: 'ak47', name: 'AK-47', dmg: 32, mag: 30, cls: 'RIFLE' },
-    { id: 'm4a1', name: 'M4A1-S', dmg: 29, mag: 25, cls: 'RIFLE' },
-    { id: 'awp', name: 'AWP', dmg: 90, mag: 5, cls: 'SNIPER' },
-    { id: 'mp9', name: 'MP9', dmg: 22, mag: 30, cls: 'SMG' },
-    { id: 'p90', name: 'P90', dmg: 21, mag: 50, cls: 'SMG' }
-  ],
-  equipped: 'glock', owned: ['glock', 'usp', 'deagle', 'ak47', 'm4a1', 'awp', 'mp9', 'p90']
+  platform: prefs.platform || 'computer', squad: 1, mapIndex: 0, queueing: false, match: null,
+  page: 'play', chatScope: 'all', vaultTab: 'Profile', annCat: 'All', cfgSection: 0,
+  friends: [], requests: [], chat: [], notifications: [], announcements: [...SEED_ANNOUNCEMENTS],
+  equipped: prefs.equipped || 'glock',
+  skins: prefs.skins || { glock: 'default', mp40: 'default', ak47: 'default', sniper_awm: 'default', mini_uzi: 'default' },
+  ownedSkins: prefs.ownedSkins || ['default', 'amber_royal', 'rusty_tactical', 'neon_fury'],
+  ownedItems: prefs.ownedItems || [],
+  icon: prefs.icon || 'icon_01', banner: prefs.banner || 'banner_01',
+  ownedIcons: prefs.ownedIcons || ['icon_01'], ownedBanners: prefs.ownedBanners || ['banner_01'],
+  language: prefs.language || 'en-US', fps: prefs.fps !== false, perf: !!prefs.perf,
+  adminAuthed: false, tags: [], region: 'Brazil', description: '', twoFactor: false,
+  coins: 0, level: 1, xp: 0, wins: 0, kills: 0
 };
+function weapon() { return WEAPONS.find(w => w.id === S.equipped) || WEAPONS[0]; }
+function fullWeapon() { const w = weapon(); return { ...w, skin: S.skins[w.id] || 'default' }; }
 
-const show = id => { $(id).classList.remove('hidden'); };
-const hide = id => { $(id).classList.add('hidden'); };
-function toast(id, text) { const e = $(id); if (e) e.textContent = text || ''; }
-
-async function api(path, body) {
-  const r = await fetch(S.server + path, {
+async function api(p, body) {
+  const r = await fetch(S.server + p, {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {})
   });
   return r.json();
 }
 
-// ---------- splash ----------
+// ---------- splash / login ----------
 (async () => {
   S.server = await ipcRenderer.invoke('server-url');
   S.version = await ipcRenderer.invoke('app-version');
-  $('serverUrlLabel').textContent = S.server;
-  $('versionLabel').textContent = 'v' + S.version;
   const start = performance.now();
   const t = setInterval(() => {
     const p = Math.min(1, (performance.now() - start) / 1000);
@@ -45,7 +64,6 @@ async function api(path, body) {
   }, 40);
 })();
 
-// ---------- login ----------
 $('btnGoogle').addEventListener('click', async () => {
   toast('loginStatus', 'Opening Google...');
   const r = await ipcRenderer.invoke('google-signin');
@@ -55,182 +73,406 @@ $('btnGoogle').addEventListener('click', async () => {
   if (res.error) return toast('loginStatus', res.error);
   enterLobby(res.token, res.profile);
 });
-$('btnGuest').addEventListener('click', () => {
-  enterLobby('', { id: 'DZ-GUEST', email: 'guest@local', nick: 'GUEST', displayName: 'Guest', coins: 0, level: 1, xp: 0 });
-});
+$('btnGuest').addEventListener('click', () => enterLobby('', {
+  id: 'DZ-GUEST', email: 'guest@local', nick: 'GUEST', displayName: 'Guest',
+  coins: 0, level: 1, xp: 0, wins: 0, kills: 0
+}));
 $('btnSignout').addEventListener('click', () => {
   if (S.socket) S.socket.close();
-  S.online = false; S.token = ''; S.profile = null;
+  Object.assign(S, { token: '', profile: null, online: false });
   hide('lobby'); show('login');
 });
 
 function enterLobby(token, profile) {
   S.token = token; S.profile = profile;
-  $('topNick').textContent = profile.displayName || profile.nick;
-  $('topLevel').textContent = profile.level || 1;
-  $('topCoins').textContent = profile.coins || 0;
+  S.coins = profile.coins || 0; S.level = profile.level || 1; S.xp = profile.xp || 0;
+  S.wins = profile.wins || 0; S.kills = profile.kills || 0;
   $('userId').textContent = 'ID: ' + profile.id;
+  S.region = profile.region || S.region;
+  S.description = profile.description || S.description;
   hide('login'); show('lobby');
-  renderAll();
+  refreshTop(); renderAll();
   if (token) connect();
+}
+function refreshTop() {
+  $('topNick').textContent = S.profile?.displayName || S.profile?.nick || '—';
+  $('topLevel').textContent = S.level;
+  $('topCoins').textContent = S.coins;
 }
 
 // ---------- online ----------
 function connect() {
-  const wsUrl = S.server.replace(/^http/, 'ws') + '/ws?token=' + encodeURIComponent(S.token);
   let ws;
-  try { ws = new WebSocket(wsUrl); } catch { return; }
+  try { ws = new WebSocket(S.server.replace(/^http/, 'ws') + '/ws?token=' + encodeURIComponent(S.token)); } catch { return; }
   S.socket = ws;
   ws.onopen = () => { S.online = true; $('onlineDot').classList.add('on'); $('onlineLabel').textContent = 'ONLINE'; };
   ws.onclose = () => { S.online = false; $('onlineDot').classList.remove('on'); $('onlineLabel').textContent = 'OFFLINE'; };
   ws.onmessage = ev => {
     let m; try { m = JSON.parse(ev.data); } catch { return; }
-    if (m.type === 'welcome') {
-      S.friends = m.friends || []; S.requests = m.requests || []; S.chat = m.chat || [];
-      renderFriends(); renderChat();
-    }
+    if (m.type === 'welcome') { S.friends = m.friends || []; S.requests = m.requests || []; S.chat = m.chat || []; renderFriends(); renderChat(); }
     if (m.type === 'queue') toast('queueStatus', m.count + ' player(s) searching...');
-    if (m.type === 'match:start') {
-      toast('queueStatus', 'Match found!');
-      S.queueing = false; S.match = m.match;
-      startMatch(true);
-    }
+    if (m.type === 'match:start') { S.queueing = false; S.match = m.match; toast('queueStatus', 'Match found!'); startMatch(true); }
     if (m.type === 'chat') { S.chat.push(m); renderChat(); }
-    if (m.type === 'friend:request') { S.requests.push(m.from); renderFriends(); notify('Friend request from ' + (m.nick || m.from)); }
+    if (m.type === 'friend:request') { S.requests.push(m.from || m); renderFriends(); pushNotify('Friend request from ' + (m.nick || 'player')); }
     if (m.type === 'friend:list') { S.friends = m.friends || []; renderFriends(); }
     if (m.type === 'match:state' && S.match && window.DZ3D) window.DZ3D.remoteState(m);
     if (m.type === 'match:shot' && S.match && window.DZ3D) window.DZ3D.remoteShot(m);
-    if (m.type === 'match:end') { toast('result', 'Match ended.'); }
     if (m.type === 'error') toast(m.target === 'friend' ? 'friendStatus' : 'queueStatus', m.message);
   };
 }
-function send(type, data) {
-  if (S.socket && S.socket.readyState === 1) S.socket.send(JSON.stringify({ type, ...data }));
-}
+function send(type, data) { if (S.socket && S.socket.readyState === 1) S.socket.send(JSON.stringify({ type, ...data })); }
+function pushNotify(text) { S.notifications.unshift({ message: text, author: 'System', createdAt: Date.now() }); renderNotifications(); }
 
 // ---------- navigation ----------
 document.querySelectorAll('.nav-item').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
-  b.classList.add('active');
-  S.page = b.dataset.page;
+  b.classList.add('active'); S.page = b.dataset.page;
   document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
   $('page-' + S.page).classList.remove('hidden');
+  renderPage(S.page);
 }));
+function goPage(name) {
+  const b = document.querySelector(`.nav-item[data-page="${name}"]`); if (b) b.click();
+}
 document.querySelectorAll('[data-platform]').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('[data-platform]').forEach(x => x.classList.remove('active'));
-  b.classList.add('active'); S.platform = b.dataset.platform;
+  b.classList.add('active'); S.platform = b.dataset.platform; savePrefs();
 }));
 document.querySelectorAll('[data-squad]').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('[data-squad]').forEach(x => x.classList.remove('active'));
   b.classList.add('active'); S.squad = +b.dataset.squad;
 }));
-document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('[data-mode]').forEach(x => x.classList.remove('active'));
-  b.classList.add('active'); S.mode = b.dataset.mode;
-}));
-
+$('mapPrev').addEventListener('click', () => { S.mapIndex = (S.mapIndex + MAPS.length - 1) % MAPS.length; renderPlay(); });
+$('mapNext').addEventListener('click', () => { S.mapIndex = (S.mapIndex + 1) % MAPS.length; renderPlay(); });
+$('btnGroup').addEventListener('click', () => toast('queueStatus', 'Group created. Invite friends from the FRIENDS page.'));
 $('btnFind').addEventListener('click', () => {
   if (!S.online) return toast('queueStatus', 'Go online with Google to find a match.');
-  if (S.queueing) {
-    S.queueing = false; send('queue:leave', {}); $('btnFind').textContent = 'FIND MATCH';
-    toast('queueStatus', 'Search cancelled.'); return;
-  }
-  S.queueing = true; $('btnFind').textContent = 'CANCEL SEARCH';
-  toast('queueStatus', 'Searching...');
-  send('queue:join', { mode: S.platform, teamSize: S.squad, gameMode: S.mode });
+  if (S.queueing) { S.queueing = false; send('queue:leave', {}); $('btnFind').textContent = 'FIND MATCH'; toast('queueStatus', 'Search cancelled.'); return; }
+  S.queueing = true; $('btnFind').textContent = 'CANCEL SEARCH'; toast('queueStatus', 'Searching...');
+  send('queue:join', { mode: S.platform, teamSize: S.squad, gameMode: MAPS[S.mapIndex].id });
 });
 
-// ---------- friends / chat ----------
-$('btnAddFriend').addEventListener('click', () => {
-  const value = $('addFriend').value.trim();
-  if (!value) return toast('friendStatus', 'Enter a UserID, Nick or Gmail.');
-  if (S.online) { send('friend:add', { value }); toast('friendStatus', 'Request sent.'); }
-  else toast('friendStatus', 'Go online with Google to add friends.');
-});
-$('btnChat').addEventListener('click', () => {
-  const text = $('chatInput').value.trim();
-  if (!text) return;
-  send('chat', { text, scope: 'all' }); $('chatInput').value = '';
-});
+// ---------- renderers ----------
+function renderPage(p) {
+  ({ play: renderPlay, weapons: renderWeapons, skins: renderSkins, announcements: renderAnnouncements,
+     vault: renderVault, shop: renderShop, friends: renderFriends, notifications: renderNotifications,
+     ranks: renderRanks, settings: renderSettings, admin: renderAdmin })[p]?.();
+}
+function renderAll() {
+  refreshTop(); renderPlay(); renderWeapons(); renderSkins(); renderAnnouncements();
+  renderVault(); renderShop(); renderFriends(); renderNotifications(); renderRanks();
+  renderSettings(); renderProfile(); renderRank(); renderChat();
+  $('pUserId').textContent = S.profile?.id || '—';
+  $('pAge').textContent = S.profile ? 'new' : '—';
+  $('pLevel').textContent = S.level;
+  $('pDesc').textContent = S.description || '—';
+}
+function renderPlay() {
+  const m = MAPS[S.mapIndex];
+  $('mapName').textContent = m.name;
+  $('mapInfo').textContent = m.mode + (m.maxWins ? ' · FIRST TO ' + m.maxWins : '');
+}
+function renderWeapons() {
+  $('weaponList').innerHTML = WEAPONS.map(w => {
+    const skin = S.skins[w.id] || 'default';
+    return `<div class="tile ${S.equipped === w.id ? 'equipped' : ''}" data-weapon="${w.id}"><b>${w.name}</b><small>${w.category} · ${BASE_SKINS.length + PREMIUM_SKINS.length} SKINS · ${skin}</small></div>`;
+  }).join('');
+  const w = weapon();
+  $('previewTitle').textContent = 'WEAPON PREVIEW — ' + w.name;
+  $('previewStats').textContent = `${w.damage} DMG · ${w.mag} rounds · ${(1 / w.fireInterval).toFixed(1)}/s · ${w.range} range · skin: ${S.skins[w.id] || 'default'}`;
+}
+function renderSkins() {
+  const all = [...BASE_SKINS, ...PREMIUM_SKINS.map(s => ({ id: s.id, name: s.name, price: s.price, weapon: s.weapon }))];
+  $('skinList').innerHTML = all.map(k => {
+    const owned = S.ownedSkins.includes(k.id);
+    const active = (S.skins[weapon().id] || 'default') === k.id;
+    return `<div class="tile ${active ? 'equipped' : ''}" data-skin="${k.id}"><b>${k.name}</b><small>${owned ? (active ? 'EQUIPPED' : 'Owned') : k.price + ' coins'}${k.weapon ? ' · ' + k.weapon.toUpperCase() : ''}</small></div>`;
+  }).join('');
+}
+function renderAnnouncements() {
+  $('annCats').innerHTML = ['All', 'Updates', 'News', 'Events', 'Patch Notes'].map(c =>
+    `<button class="chip ${S.annCat === c ? 'active' : ''}" data-anncat="${c}">${c.toUpperCase()}</button>`).join('');
+  const list = S.announcements.filter(a => S.annCat === 'All' || a.category === S.annCat);
+  $('newsList').innerHTML = list.length ? list.map(a => `<div class="entry"><b class="red">${a.category}</b><span class="grow"><b>${esc(a.title)}</b><br><small>${esc(a.body)}</small></span><small>${esc(a.author)} · ${new Date(a.createdAt).toLocaleDateString()}</small></div>`).join('') : '<div class="entry">NO ANNOUNCEMENTS HERE</div>';
+}
+function renderVault() {
+  document.querySelectorAll('[data-vault]').forEach(b => b.classList.toggle('active', b.dataset.vault === S.vaultTab));
+  if (S.vaultTab === 'Profile') {
+    $('vaultContent').innerHTML = `<div class="card"><div class="row"><span class="key">BANNER EQUIPADO</span><span class="value">${esc(PROFILE_BANNERS.find(b => b.id === S.banner)?.name || S.banner)}</span></div>
+      <div class="row"><span class="key">USERID</span><span class="value">${esc(S.profile?.id || '—')}</span></div>
+      <div class="row"><span class="key">DEAD COINS</span><span class="value gold">${S.coins}</span></div>
+      <div class="row"><span class="key">ICON</span><span class="value">${esc(PROFILE_ICONS.find(i => i.id === S.icon)?.name || S.icon)}</span></div>
+      <div class="row"><span class="key">BANNER</span><span class="value">${esc(S.banner)}</span></div></div>`;
+  } else {
+    const items = S.vaultTab === 'Icons' ? PROFILE_ICONS.filter(i => S.ownedIcons.includes(i.id)) : PROFILE_BANNERS.filter(b => S.ownedBanners.includes(b.id));
+    $('vaultContent').innerHTML = items.map(i => `<div class="tile ${(S.vaultTab === 'Icons' ? S.icon : S.banner) === i.id ? 'equipped' : ''}" data-vaultitem="${i.id}" data-kind="${S.vaultTab}"><b>${esc(i.name)}</b><small>${(S.vaultTab === 'Icons' ? S.icon : S.banner) === i.id ? 'EQUIPADO' : 'EQUIP'}</small></div>`).join('') || '<div class="entry">No items yet.</div>';
+  }
+}
+function renderShop() {
+  $('shopList').innerHTML = SHOP_ITEMS.map(i => {
+    const owned = S.ownedItems.includes(i.id);
+    return `<div class="tile"><b style="color:${i.rarity === 'Legendary' ? '#f5c542' : i.rarity === 'Epic' ? '#c9a0ff' : '#4dc9f0'}">${i.icon} ${esc(i.name)}</b><small>${i.rarity} · ${i.type}<br>${owned ? 'OWNED' : i.price + ' DC'}</small><button class="cta small" data-buy="${i.id}" data-owned="${owned}">${owned ? 'EQUIP' : 'BUY • ' + i.price}</button></div>`;
+  }).join('');
+}
 function renderFriends() {
-  $('friendList').innerHTML = S.friends.length
-    ? S.friends.map(f => `<div class="entry"><span class="grow">${esc(f.displayName || f.nick)} <small>${esc(f.id)}</small></span></div>`).join('')
-    : '<div class="entry">No friends yet.</div>';
-  $('requestList').innerHTML = S.requests.length
-    ? S.requests.map(r => `<div class="entry"><span class="grow">${esc(r.nick || r)}</span><button class="cta small" data-accept="${esc(r.id || r)}">ACCEPT</button></div>`).join('')
-    : '<div class="entry">No pending requests.</div>';
-  document.querySelectorAll('[data-accept]').forEach(b => b.addEventListener('click', () => {
-    send('friend:accept', { id: b.dataset.accept });
-  }));
+  const onlineN = S.friends.length;
+  $('onlineCount').textContent = 'ONLINE — ' + onlineN;
+  $('friendList').innerHTML = S.friends.length ? S.friends.map(f => `<div class="entry"><span class="grow">${esc(f.displayName || f.nick)} <small>${esc(f.id)}</small></span><button class="chip" data-invite="${esc(f.id)}">INVITE</button><button class="chip" data-remove="${esc(f.id)}">REMOVE</button></div>`).join('') : '<div class="entry">NO FRIENDS YET — Use ADD FRIEND to get started.</div>';
+  $('requestList').innerHTML = S.requests.length ? S.requests.map(r => `<div class="entry"><span class="grow">${esc(r.nick || r)}</span><button class="chip" data-accept="${esc(r.id || r)}">ACCEPT</button><button class="chip" data-decline="${esc(r.id || r)}">DECLINE</button></div>`).join('') : '<div class="entry">No pending requests.</div>';
+}
+function renderNotifications() {
+  $('notifList').innerHTML = S.notifications.length ? S.notifications.map(n => `<div class="entry"><span class="grow">${esc(n.message)}</span><small>${esc(n.author || 'System')} · ${new Date(n.createdAt || Date.now()).toLocaleDateString()}</small></div>`).join('') : '<div class="entry">NO NOTIFICATIONS</div>';
+}
+function renderRanks() {
+  const r = rankForXp(S.xp), nx = nextRank(S.xp);
+  $('rankLevel').textContent = S.level;
+  $('rankXp').textContent = S.xp;
+  $('rankNext').textContent = nx ? nx.name + ' (' + nx.xp + ' XP)' : 'MAX';
+  $('rankStats').textContent = S.wins + ' / ' + S.kills;
+  $('leaderList').innerHTML = `<div class="entry"><span class="grow">${esc(S.profile?.nick || '—')}</span><b>${r.name}</b><small>${S.xp} XP</small></div>`;
+  $('rankLadder').innerHTML = RANKS.map(x => `<div class="entry"><span class="grow" style="color:${x.color}">${x.name}</span><small>${x.xp} XP</small></div>`).join('');
+}
+function renderSettings() {
+  document.querySelectorAll('[data-cfg]').forEach(b => b.classList.toggle('active', +b.dataset.cfg === S.cfgSection));
+  if (S.cfgSection === 0) $('cfgContent').innerHTML = `<h3>ACCOUNT INFORMATION</h3>
+    <div class="row"><span class="key">NICK</span><span class="value">${esc(S.profile?.nick || '—')}</span></div>
+    <div class="row"><span class="key">DISPLAY NAME</span><span class="value">${esc(S.profile?.displayName || '—')}</span></div>
+    <div class="row"><span class="key">GMAIL</span><span class="value">${esc(S.profile?.email || '—')}</span></div>
+    <div class="row"><span class="key">USER ID</span><span class="value">${esc(S.profile?.id || '—')}</span></div>
+    <div class="row"><span class="key">LOGIN METHOD</span><span class="value">${S.token ? 'Google' : 'Guest'}</span></div>
+    <div class="row"><span class="key">REGION</span><span class="value">${esc(S.region)}</span></div>
+    <div class="row"><span class="key">LANGUAGE</span><span class="value">${esc(S.language)}</span></div>`;
+  else if (S.cfgSection === 1) $('cfgContent').innerHTML = `<h3>SECURITY SETTINGS</h3>
+    <div class="row"><span class="key">ACCOUNT</span><span class="value">${S.token ? 'Protected by Google' : 'Guest session'}</span></div>
+    <button class="chip" id="btn2fa">2FA: ${S.twoFactor ? 'ENABLED' : 'DISABLED'}</button>`;
+  else $('cfgContent').innerHTML = `<h3>APPLICATION</h3>
+    <div class="row"><span class="key">VERSION</span><span class="value">${S.version}</span></div>
+    <div class="row"><span class="key">PUBLISHER</span><span class="value">Lume Studio INC</span></div>
+    <div class="row"><span class="key">THEME</span><span class="value">DeadTheme</span></div>
+    <div class="row"><span class="key">PLATFORM</span><span class="value">Windows · 3D</span></div>
+    <div class="row"><span class="key">SERVER</span><span class="value">${esc(S.server)}</span></div>
+    <div class="row"><span class="key">FPS</span><span class="value">${S.fps ? 'ON' : 'OFF'}</span></div>
+    <div class="row"><span class="key">PERFORMANCE MODE</span><span class="value">${S.perf ? 'ON' : 'OFF'}</span></div>
+    <div class="row"><span class="key">PLAY WITH</span><span class="value">${S.platform === 'mobile' ? 'MOBILE' : 'COMPUTER'}</span></div>
+    <button class="chip" id="btnLang">LANGUAGE: ${S.language}</button><button class="chip" id="btnFps">FPS TOGGLE</button><button class="chip" id="btnPerf">PERFORMANCE MODE</button>`;
+}
+function renderAdmin() {
+  if (!S.adminAuthed) { show('adminLogin'); hide('adminPanel'); return; }
+  hide('adminLogin'); show('adminPanel');
+  const body = $('adminBody');
+  const target = `<div class="row"><input id="adminTarget" placeholder="GMAIL / USERID / PLAYER NICK"></div>`;
+  if (S.adminAction === 'notify') body.innerHTML = `<h3>NOTIFY / SEND NOTIFICATION</h3>${target}<div class="row"><input id="adminMessage" placeholder="MESSAGE"><button class="cta small" id="btnNotifySend">SEND NOTIFICATION</button></div><p id="adminResult" class="status"></p>`;
+  else if (S.adminAction === 'announce') body.innerHTML = `<h3>ANNOUNCE / PUBLISH ANNOUNCEMENT</h3><div class="row"><input id="annTitle" placeholder="TITLE"><input id="annAuthor" placeholder="AUTHOR" value="Lume Studio INC"></div><div class="row"><input id="annBody" placeholder="TEXTO"><button class="cta small" id="btnAnnPublish">PUBLISH</button></div><p id="adminResult" class="status"></p>`;
+  else if (S.adminAction === 'gmail') body.innerHTML = `<h3>ADMIN GMAIL / ADD ADMINISTRATOR</h3><div class="row"><input id="adminGmail" placeholder="GMAIL ALLOWED TO OPEN ADMIN"><button class="cta small" id="btnGmailAdd">ADD</button></div><p id="adminResult" class="status"></p>`;
+  else body.innerHTML = `<h3>GIVE / ITENS • STATUS • TAGS</h3>${target}
+    <div class="row"><button class="chip" data-give="item">ITEM</button><button class="chip" data-give="stats">STATUS</button><button class="chip" data-give="tag">TAG</button></div>
+    <div id="giveBody"><div class="row"><input id="giveItem" placeholder="SEARCH ITEM (ID OR NAME)"><button class="cta small" id="btnGiveItem">DAR ITEM</button></div></div>
+    <p id="adminResult" class="status"></p>`;
+}
+function renderProfile() {
+  $('profileBody').innerHTML = `<div class="row"><span class="key">USERID</span><span class="value">${esc(S.profile?.id || '—')}</span></div>
+    <div class="row"><span class="key">GMAIL</span><span class="value">${esc(S.profile?.email || '—')}</span></div>
+    <div class="row"><span class="key">REGION</span><span class="value">${esc(S.region)}</span></div>
+    <div class="row"><span class="key">NICK (LOCKED)</span><span class="value">${esc(S.profile?.nick || '—')}</span></div>
+    <div class="row"><span class="key">DEAD COINS</span><span class="value gold">${S.coins}</span></div>
+    <div class="row"><span class="key">RANK</span><span class="value">${rankForXp(S.xp).name}</span></div>
+    <div class="row"><span class="key">TAGS</span><span class="value">${S.tags.join(', ') || '—'}</span></div>
+    <h3>EDITAR PROFILE</h3>
+    <div class="row"><input id="editDisplay" value="${esc(S.profile?.displayName || '')}" placeholder="DISPLAYNAME"></div>
+    <div class="row"><input id="editDesc" value="${esc(S.description)}" placeholder="DESCRIPTION"></div>
+    <div class="row"><select id="editRegion">${REGIONS.map(r => `<option ${r === S.region ? 'selected' : ''}>${r}</option>`).join('')}</select></div>`;
+}
+function renderRank() {
+  const r = rankForXp(S.xp), nx = nextRank(S.xp);
+  $('rankBody').innerHTML = `<div class="row"><span class="key">LEVEL</span><span class="value">${S.level}</span></div>
+    <div class="row"><span class="key">XP ATUAL</span><span class="value">${S.xp}</span></div>
+    <div class="row"><span class="key">NEXT RANK</span><span class="value">${nx ? nx.name : 'MAX'}</span></div>
+    <div class="row"><span class="key">WINS / KILLS</span><span class="value">${S.wins} / ${S.kills}</span></div>`;
 }
 function renderChat() {
-  $('chatBox').innerHTML = S.chat.slice(-40).map(c =>
-    `<div class="${c.from === S.profile?.id ? 'me' : ''}"><b>${esc(c.author)}:</b> ${esc(c.text)}</div>`).join('');
+  $('chatBox').innerHTML = S.chat.slice(-60).map(c => `<div class="${c.from === S.profile?.id ? 'me' : ''}"><b>${esc(c.author)}:</b> ${esc(c.text)}</div>`).join('');
   $('chatBox').scrollTop = $('chatBox').scrollHeight;
 }
-const esc = s => String(s ?? '').replace(/[<>]/g, '');
 
-// ---------- catalog ----------
-function renderAll() {
-  $('weaponList').innerHTML = S.weapons.map(w => tile(w.id, w.name, `${w.cls} · ${w.dmg} DMG · ${w.mag} rounds`, S.equipped === w.id, 'equip')).join('');
-  $('vaultList').innerHTML = S.owned.map(id => tile(id, id.toUpperCase(), 'Owned', false, '')).join('');
-  $('shopList').innerHTML = S.weapons.filter(w => !S.owned.includes(w.id)).map(w => tile(w.id, w.name, '500 coins', false, 'buy')).join('') || '<div class="entry">Everything owned.</div>';
-  $('newsList').innerHTML = [
-    ['UPDATE', 'Deadzone3D v' + S.version + ' — full 3D release.'],
-    ['NEWS', 'Cross-play: PC and mobile share the same matchmaking.'],
-    ['PATCH NOTES', 'Google sign-in, friends, chat, ranks and shop.']
-  ].map(([c, t]) => `<div class="entry"><b class="red">${c}</b><span class="grow">${esc(t)}</span></div>`).join('');
-  $('leaderList').innerHTML = `<div class="entry"><span class="grow">${esc(S.profile?.nick || '—')}</span><b>LV ${S.profile?.level || 1}</b></div>`;
-  $('notifList').innerHTML = S.notifications.length ? S.notifications.map(n => `<div class="entry">${esc(n)}</div>`).join('') : '<div class="entry">No notifications.</div>';
-  renderFriends(); renderChat();
-}
-function tile(id, name, sub, equipped, action) {
-  return `<div class="tile ${equipped ? 'equipped' : ''}" data-id="${esc(id)}" data-action="${action}"><b>${esc(name)}</b><small>${esc(sub)}</small></div>`;
-}
-document.querySelectorAll('#weaponList,#vaultList,#shopList').forEach(el => el.addEventListener('click', e => {
-  const t = e.target.closest('.tile'); if (!t) return;
-  if (t.dataset.action === 'equip') {
-    S.equipped = t.dataset.id;
-    toast('friendStatus', '');
-    renderAll();
-    if (window.DZ3D) window.DZ3D.setWeapon(S.weapons.find(w => w.id === S.equipped));
+// ---------- delegated clicks ----------
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-weapon],[data-skin],[data-vaultitem],[data-buy],[data-anncat],[data-vault],[data-cfg],[data-give],[data-scope],[data-invite],[data-remove],[data-accept],[data-decline]');
+  if (!t) return;
+  if (t.dataset.weapon) { S.equipped = t.dataset.weapon; if (window.DZ3D) window.DZ3D.setWeapon(fullWeapon()); savePrefs(); renderWeapons(); renderSkins(); }
+  if (t.dataset.skin) {
+    const id = t.dataset.skin, item = SHOP_ITEMS.find(i => i.skinId === id);
+    if (!S.ownedSkins.includes(id)) { if (item && S.ownedItems.includes(item.id)) { S.ownedSkins.push(id); } else return toast('friendStatus', 'COMPRE NA DEAD ROYAL'); }
+    S.skins[weapon().id] = id; if (window.DZ3D) window.DZ3D.setWeapon(fullWeapon()); savePrefs(); renderSkins(); renderWeapons();
   }
-  if (t.dataset.action === 'buy') toast('friendStatus', 'Purchase requires the online shop service.');
-}));
-$('btnGive').addEventListener('click', () => toast('adminStatus', 'Admin tools require server-side permissions.'));
+  if (t.dataset.vaultitem) {
+    if (t.dataset.kind === 'Icons') S.icon = t.dataset.vaultitem; else S.banner = t.dataset.vaultitem;
+    savePrefs(); renderVault();
+  }
+  if (t.dataset.buy) {
+    const item = SHOP_ITEMS.find(i => i.id === t.dataset.buy);
+    if (!item) return;
+    if (S.ownedItems.includes(item.id)) {
+      if (item.iconId) { S.icon = item.iconId; S.ownedIcons.push(item.iconId); }
+      if (item.bannerId) { S.banner = item.bannerId; S.ownedBanners.push(item.bannerId); }
+      if (item.skinId) { S.ownedSkins.push(item.skinId); S.skins[item.weaponId] = item.skinId; if (window.DZ3D) window.DZ3D.setWeapon(fullWeapon()); }
+      toast('friendStatus', item.name + ' equipped.');
+    } else if (S.coins >= item.price) {
+      S.coins -= item.price; S.ownedItems.push(item.id);
+      if (item.iconId) S.ownedIcons.push(item.iconId);
+      if (item.bannerId) S.ownedBanners.push(item.bannerId);
+      toast('friendStatus', item.name + ' purchased.'); refreshTop();
+    } else toast('friendStatus', 'Not enough Dead Coins.');
+    savePrefs(); renderShop(); renderVault(); renderSkins();
+  }
+  if (t.dataset.anncat) { S.annCat = t.dataset.anncat; renderAnnouncements(); }
+  if (t.dataset.vault) { S.vaultTab = t.dataset.vault; renderVault(); }
+  if (t.dataset.cfg) { S.cfgSection = +t.dataset.cfg; renderSettings(); }
+  if (t.dataset.give) { S.adminAction = t.dataset.give; renderAdmin(); }
+  if (t.dataset.scope) {
+    S.chatScope = t.dataset.scope;
+    document.querySelectorAll('[data-scope]').forEach(x => x.classList.toggle('active', x === t));
+  }
+  if (t.dataset.invite) { toast('friendStatus', 'Invite sent.'); send('chat', { text: '[group invite]', scope: 'team' }); }
+  if (t.dataset.remove) { toast('friendStatus', 'Friend removed locally.'); S.friends = S.friends.filter(f => f.id !== t.dataset.remove); renderFriends(); }
+  if (t.dataset.accept) { send('friend:accept', { id: t.dataset.accept }); }
+  if (t.dataset.decline) { send('friend:decline', { id: t.dataset.decline }); }
+});
 
-function notify(text) { S.notifications.push(text); if (S.page === 'notifications') renderAll(); }
+$('annAdminBtn').addEventListener('click', () => goPage('admin'));
+$('topProfile').addEventListener('click', () => { renderProfile(); show('modalProfile'); });
+$('topRank').addEventListener('click', () => { renderRank(); show('modalRank'); });
+$('topBell').addEventListener('click', () => goPage('notifications'));
+$('btnProfileClose').addEventListener('click', () => hide('modalProfile'));
+$('btnRankClose').addEventListener('click', () => hide('modalRank'));
+$('btnSaveProfile').addEventListener('click', () => {
+  S.description = $('editDesc').value.slice(0, 140);
+  if (S.profile) S.profile.displayName = $('editDisplay').value;
+  S.region = $('editRegion').value;
+  savePrefs(); renderAll(); hide('modalProfile');
+});
+$('btnLogout').addEventListener('click', () => { hide('modalProfile'); $('btnSignout').click(); });
+$('btnAddFriend').addEventListener('click', () => {
+  const v = $('addFriend').value.trim();
+  if (v.length < 2) return toast('friendStatus', 'TYPE AT LEAST 2 CHARACTERS');
+  if (!S.online) return toast('friendStatus', 'Go online with Google to add friends.');
+  send('friend:add', { value: v }); toast('friendStatus', 'REQUEST SENT');
+});
+$('btnChatOpen').addEventListener('click', () => show('modalChat'));
+$('topChat').addEventListener('click', () => show('modalChat'));
+$('btnChatClose').addEventListener('click', () => hide('modalChat'));
+function sendChat() {
+  const input = $('chatInput'); const text = input.value.trim(); if (!text) return;
+  send('chat', { text, scope: S.chatScope }); input.value = '';
+}
+$('btnChat').addEventListener('click', sendChat);
+$('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
+
+// settings sub-actions
+$('cfgContent').addEventListener('click', e => {
+  const id = e.target.id;
+  if (id === 'btn2fa') { S.twoFactor = !S.twoFactor; renderSettings(); }
+  if (id === 'btnFps') { S.fps = !S.fps; savePrefs(); renderSettings(); }
+  if (id === 'btnPerf') { S.perf = !S.perf; savePrefs(); renderSettings(); }
+  if (id === 'btnLang') { S.language = LANGUAGES[(LANGUAGES.indexOf(S.language) + 1) % LANGUAGES.length]; savePrefs(); renderSettings(); }
+});
+
+// ---------- admin ----------
+function adminConfig() {
+  try {
+    const local = path.join(process.env.LOCALAPPDATA || '', 'Deadzone3D', 'admin.json');
+    if (fs.existsSync(local)) return JSON.parse(fs.readFileSync(local, 'utf8'));
+  } catch {}
+  return { User: 'sr.idev', Password: '', Allowed: ['sr.idev', 'sr.idev@gmail.com'] };
+}
+$('btnAdminAuth').addEventListener('click', () => {
+  const c = adminConfig();
+  const u = $('adminUser').value.trim(), p = $('adminPass').value;
+  if ((u === c.User || (c.Allowed || []).some(a => a.toLowerCase() === u.toLowerCase())) && (!c.Password || p === c.Password)) {
+    S.adminAuthed = true; S.adminAction = 'give'; renderAdmin();
+  } else toast('adminStatus', 'Acesso administrativo restrito.');
+});
+document.querySelectorAll('[data-admin]').forEach(b => b.addEventListener('click', () => { S.adminAction = b.dataset.admin; renderAdmin(); }));
+$('adminBody').addEventListener('click', e => {
+  const id = e.target.id;
+  if (id === 'btnGiveItem') {
+    const q = $('giveItem').value.trim().toLowerCase();
+    const item = SHOP_ITEMS.find(i => i.id.toLowerCase().includes(q) || i.name.toLowerCase().includes(q));
+    if (item) { S.ownedItems.push(item.id); if (item.iconId) S.ownedIcons.push(item.iconId); if (item.bannerId) S.ownedBanners.push(item.bannerId); if (item.skinId) S.ownedSkins.push(item.skinId); toast('adminResult', 'Item given: ' + item.name); savePrefs(); renderShop(); renderVault(); }
+    else toast('adminResult', 'Item not found.');
+  }
+  if (id === 'btnNotifySend') { const msg = $('adminMessage').value.trim(); if (msg) { pushNotify(msg); toast('adminResult', 'Notification sent.'); } }
+  if (id === 'btnAnnPublish') {
+    const title = $('annTitle').value.trim(), body = $('annBody').value.trim();
+    if (title) { S.announcements.unshift({ id: String(Date.now()), category: 'Updates', title, body, author: $('annAuthor').value || 'Lume Studio INC', createdAt: Date.now() }); toast('adminResult', 'Announcement published.'); renderAnnouncements(); }
+  }
+  if (id === 'btnGmailAdd') { toast('adminResult', 'Administrator saved locally.'); }
+});
+$('adminTerminal').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); $('btnAdminCmd').click(); }
+});
+$('btnAdminCmd').addEventListener('click', () => {
+  const cmd = $('adminCmd').value.trim(); if (!cmd) return;
+  const out = $('adminTerminal');
+  const line = c => { out.innerHTML += `<div>&gt; ${esc(c)}</div>`; out.scrollTop = out.scrollHeight; };
+  line(cmd);
+  if (cmd === 'help') line('version, clear, logout, accounts, coins <n>, notify <message>, announce <title>');
+  else if (cmd === 'version') line('Deadzone3D ' + S.version);
+  else if (cmd === 'clear') out.innerHTML = '';
+  else if (cmd === 'logout') { S.adminAuthed = false; renderAdmin(); }
+  else if (cmd === 'accounts') line('Local session: ' + (S.profile?.nick || 'guest'));
+  else if (cmd.startsWith('coins ')) { S.coins += parseInt(cmd.split(' ')[1]) || 0; refreshTop(); line('Coins: ' + S.coins); }
+  else if (cmd.startsWith('notify ')) { pushNotify(cmd.slice(7)); line('Notification sent.'); }
+  else if (cmd.startsWith('announce ')) { S.announcements.unshift({ id: String(Date.now()), category: 'Updates', title: cmd.slice(9), body: '', author: 'Lume Studio INC', createdAt: Date.now() }); renderAnnouncements(); line('Announcement published.'); }
+  else line('Unknown command.');
+  $('adminCmd').value = '';
+});
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey && e.shiftKey && e.code === 'KeyP') { e.preventDefault(); goPage('admin'); }
+  if (e.code === 'KeyT' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && !$('hud').classList.contains('hidden')) show('modalChat');
+});
 
 // ---------- match ----------
 let stateTimer = null;
 function startMatch(online) {
   hide('lobby');
   window.DZ3D.start({
-    online,
-    mode: S.mode === 'royale' ? 'royale' : 'duo',
-    weapon: S.weapons.find(w => w.id === S.equipped),
+    online, mode: MAPS[S.mapIndex].id === 'dead_royale' ? 'royale' : 'duo', weapon: fullWeapon(),
     onShot: d => { if (online) send('match:shot', d); },
     onEnd: stats => {
       if (online) send('match:end', stats);
+      S.kills += stats.kills || 0; S.xp += (stats.kills || 0) * 10 + 25;
       $('result').textContent = stats.kills + ' kills · ' + (S.match ? S.match.id : 'SOLO');
+      refreshTop();
     }
   });
-  $('hudMode').textContent = (S.platform === 'mobile' ? 'MOBILE' : 'PC') + ' · ' + (S.mode === 'royale' ? 'ROYALE' : 'NORMAL');
+  $('hudMode').textContent = (S.platform === 'mobile' ? 'MOBILE' : 'PC') + ' · ' + MAPS[S.mapIndex].name;
   if (online) {
     clearInterval(stateTimer);
-    stateTimer = setInterval(() => {
-      if (window.DZ3D && S.match) send('match:state', window.DZ3D.state());
-    }, 100);
+    stateTimer = setInterval(() => { if (window.DZ3D && S.match) send('match:state', window.DZ3D.state()); }, 100);
   }
 }
-$('btnPause').addEventListener('click', () => { if (window.DZ3D) window.DZ3D.togglePause(); });
+$('btnPause').addEventListener('click', () => { if (window.DZ3D) window.DZ3D.togglePause(); $('scoreboard').classList.add('hidden'); });
 $('resume').addEventListener('click', () => { hide('pause'); if (window.DZ3D) window.DZ3D.togglePause(); });
 $('again').addEventListener('click', () => { hide('gameover'); startMatch(!!S.match); });
 function quitToLobby() {
   clearInterval(stateTimer);
   if (window.DZ3D) window.DZ3D.quit();
   if (S.match) { send('match:leave', {}); S.match = null; }
-  hide('hud'); hide('pause'); hide('gameover'); show('lobby');
+  hide('hud'); hide('pause'); hide('gameover'); hide('scoreboard'); show('lobby'); renderAll();
 }
 $('quit').addEventListener('click', quitToLobby);
 $('quit2').addEventListener('click', quitToLobby);
+
+let tabDown = false;
+addEventListener('keydown', e => {
+  if (e.code === 'Tab' && !$('hud').classList.contains('hidden')) {
+    e.preventDefault(); tabDown = true;
+    $('scoreRows').innerHTML = `<div class="entry"><span class="grow">PLAYER</span><b>KILLS</b><small>DAMAGE</small></div>` +
+      `<div class="entry"><span class="grow">${esc(S.profile?.nick || 'YOU')}</span><b id="sbKills">0</b><small>${esc(weapon().name)}</small></div>`;
+    show('scoreboard');
+  }
+  if (e.code === 'Enter' && !$('gameChat').classList.contains('hidden')) {
+    const i = $('gameChatInput'); if (i.value.trim()) { send('chat', { text: i.value.trim(), scope: 'team' }); i.value = ''; }
+  }
+});
+addEventListener('keyup', e => { if (e.code === 'Tab') { tabDown = false; hide('scoreboard'); } });

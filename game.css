@@ -69,3 +69,16 @@ input:focus { border-color:#ff4655 }
 .hud-top b { color:#ece8e1 }
 .hud-bottom { position:absolute; bottom:18px; left:20px; font-size:12px; color:#8b979f }
 .hud-pause { position:absolute; top:16px; right:20px; pointer-events:auto; background:rgba(9,15,22,.85); border:1px solid #30404e; color:#ece8e1; padding:6px 12px; cursor:pointer }
+.modal { position:absolute; inset:0; z-index:20; display:flex; align-items:center; justify-content:center; background:rgba(5,9,13,.8) }
+.modal-box { background:#111c27; border:1px solid #30404e; border-top:3px solid #ff4655; padding:24px; width:min(620px,92vw); max-height:86vh; overflow-y:auto }
+.modal-box h2 { font-size:22px }
+.key { color:#8b979f; font-size:11px; letter-spacing:1px }
+.value { font-weight:700 }
+.scoreboard { position:absolute; top:70px; left:50%; transform:translateX(-50%); width:520px; background:rgba(9,15,22,.95); border:1px solid #30404e; padding:14px 18px; pointer-events:none }
+.scoreboard h3 { margin:0 0 10px }
+.scoreboard .entry { background:none; border-bottom:1px solid #1d2b36; padding:5px 0 }
+.game-chat { position:absolute; bottom:44px; left:20px; width:320px; background:rgba(9,15,22,.9); border:1px solid #30404e; padding:8px; pointer-events:auto }
+.game-chat input { width:100%; margin-top:6px }
+#gameChatBox { max-height:120px; overflow-y:auto; font-size:11px; display:flex; flex-direction:column; gap:2px }
+.card.wide { max-width:720px }
+input[type=password] { width:auto }

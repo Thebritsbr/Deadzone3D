@@ -9,13 +9,11 @@
 <body>
 <div id="app"></div>
 
-<!-- SPLASH -->
 <div id="splash" class="screen">
   <div class="logo-mark">D</div><h1>DEADZONE<span>3D</span></h1>
   <div class="loadbar"><i id="loadfill"></i></div><p id="loadtext" class="label">STARTING</p>
 </div>
 
-<!-- LOGIN -->
 <div id="login" class="screen hidden">
   <div class="login-card">
     <div class="logo-mark small">D</div>
@@ -28,116 +26,120 @@
   </div>
 </div>
 
-<!-- LOBBY -->
 <div id="lobby" class="screen hidden lobby">
   <aside class="side">
     <div class="brand"><span class="logo-mark tiny">D</span><b>DEADZONE<b class="red">3D</b></b></div>
     <nav id="nav">
-      <button class="nav-item active" data-page="play">▶ PLAY</button>
+      <button class="nav-item active" data-page="play">▶ LOBBY</button>
       <button class="nav-item" data-page="weapons">▣ WEAPONS</button>
-      <button class="nav-item" data-page="announcements">◈ NEWS</button>
+      <button class="nav-item" data-page="skins">✧ SKINS</button>
+      <button class="nav-item" data-page="announcements">◈ ANNOUNCEMENTS</button>
       <button class="nav-item" data-page="vault">▤ VAULT</button>
-      <button class="nav-item" data-page="shop">◆ SHOP</button>
+      <button class="nav-item" data-page="shop">◆ DEAD ROYAL</button>
       <button class="nav-item" data-page="friends">☰ FRIENDS</button>
-      <button class="nav-item" data-page="notifications">◉ ALERTS</button>
-      <button class="nav-item" data-page="leaderboard">♛ RANKS</button>
+      <button class="nav-item" data-page="notifications">◉ NOTIFICATIONS</button>
+      <button class="nav-item" data-page="ranks">♛ RANKS</button>
       <button class="nav-item" data-page="settings">⚙ SETTINGS</button>
       <button class="nav-item" data-page="admin">✦ ADMIN</button>
     </nav>
-    <div class="side-foot">
-      <div id="onlineDot" class="dot"></div><span id="onlineLabel">OFFLINE</span>
-      <div class="uid" id="userId">—</div>
-    </div>
+    <div class="side-foot"><div id="onlineDot" class="dot"></div><span id="onlineLabel">OFFLINE</span><div class="uid" id="userId">—</div></div>
   </aside>
   <main class="content">
     <header class="topbar">
+      <button class="chip" id="topProfile">PROFILE</button>
       <div><span class="label">PLAYER</span> <b id="topNick">—</b></div>
       <div><span class="label">LEVEL</span> <b id="topLevel">1</b></div>
       <div><span class="label">COINS</span> <b id="topCoins" class="gold">0</b></div>
-      <button id="btnSignout" class="link">SIGN OUT</button>
+      <button class="chip" id="topRank">RANK</button>
+      <button class="chip" id="topChat">CHAT [T]</button>
+      <button class="chip" id="topBell">ALERTS</button>
+      <button class="link" id="btnSignout">SIGN OUT</button>
     </header>
 
     <section class="page" id="page-play">
-      <h2>PLAY</h2>
-      <p class="tagline">Choose your platform and find a match.</p>
+      <h2>LOBBY</h2>
       <div class="card wide">
-        <h3>MATCHMAKING</h3>
-        <div class="label">PLATFORM</div>
-        <div class="row">
-          <button class="chip active" data-platform="computer">PLAY WITH COMPUTER</button>
-          <button class="chip" data-platform="mobile">PLAY WITH MOBILE</button>
-        </div>
-        <div class="label">SQUAD</div>
-        <div class="row">
-          <button class="chip active" data-squad="1">SOLO</button>
-          <button class="chip" data-squad="2">DUO</button>
-          <button class="chip" data-squad="3">TRIO</button>
-        </div>
-        <div class="label">MODE</div>
-        <div class="row">
-          <button class="chip active" data-mode="computer">NORMAL</button>
-          <button class="chip" data-mode="royale">DEAD ROYALE</button>
-        </div>
-        <button class="cta" id="btnFind">FIND MATCH</button>
+        <h3>MAP / MODE</h3>
+        <div class="row"><button class="chip" id="mapPrev">◀</button><b id="mapName">DEAL DUO</b><button class="chip" id="mapNext">▶</button><span id="mapInfo" class="label"></span></div>
+        <h3>PLATFORM</h3>
+        <div class="row"><button class="chip active" data-platform="computer">PLAY WITH COMPUTER</button><button class="chip" data-platform="mobile">PLAY WITH MOBILE</button></div>
+        <h3>SQUAD</h3>
+        <div class="row" id="squadRow"><button class="chip active" data-squad="1">SOLO</button><button class="chip" data-squad="2">DUO</button><button class="chip" data-squad="3">TRIO</button><button class="chip" data-squad="4">SQUAD</button></div>
+        <h3>MATCH</h3>
+        <div class="row"><button class="cta" id="btnFind">FIND MATCH</button><button class="chip" id="btnGroup">(+) CREATE GROUP</button></div>
         <p id="queueStatus" class="status"></p>
+      </div>
+      <div class="card wide" id="profileCard">
+        <h3>YOUR PROFILE</h3>
+        <div class="row"><span class="key">USERID</span><span class="value" id="pUserId">—</span></div>
+        <div class="row"><span class="key">REGION</span><span class="value" id="pRegion">Brazil</span></div>
+        <div class="row"><span class="key">ACCOUNT AGE</span><span class="value" id="pAge">—</span></div>
+        <div class="row"><span class="key">LEVEL</span><span class="value" id="pLevel">1</span></div>
+        <div class="row"><span class="key">DESCRIPTION</span><span class="value" id="pDesc">—</span></div>
       </div>
     </section>
 
-    <section class="page hidden" id="page-weapons"><h2>WEAPONS</h2><div id="weaponList" class="grid"></div></section>
-    <section class="page hidden" id="page-announcements"><h2>ANNOUNCEMENTS</h2><div id="newsList" class="list"></div></section>
-    <section class="page hidden" id="page-vault"><h2>VAULT</h2><div id="vaultList" class="grid"></div></section>
-    <section class="page hidden" id="page-shop"><h2>DEAD ROYAL SHOP</h2><div id="shopList" class="grid"></div></section>
+    <section class="page hidden" id="page-weapons"><h2>ARSENAL</h2><div id="weaponList" class="grid"></div><div id="weaponPreview" class="card wide"><h3 id="previewTitle">WEAPON PREVIEW</h3><p id="previewStats" class="hint"></p><p class="hint">3D model equipped in the arena.</p></div></section>
+    <section class="page hidden" id="page-skins"><h2>WEAPON SKINS</h2><div id="skinList" class="grid"></div></section>
+    <section class="page hidden" id="page-announcements"><h2>ANNOUNCEMENTS</h2><div class="row" id="annCats"></div><div id="newsList" class="list"></div><button class="cta small" id="annAdminBtn">PAINEL ADMIN</button></section>
+    <section class="page hidden" id="page-vault">
+      <h2>VAULT</h2><p class="tagline">Banners, icons and profile customization.</p>
+      <div class="row" id="vaultTabs"><button class="chip active" data-vault="Profile">PROFILE</button><button class="chip" data-vault="Banners">BANNERS</button><button class="chip" data-vault="Icons">ICONS</button></div>
+      <div id="vaultContent" class="grid"></div>
+    </section>
+    <section class="page hidden" id="page-shop"><h2>DEAD ROYAL</h2><p class="tagline">Personalize seu arsenal e seu perfil.</p><div id="shopList" class="grid"></div></section>
     <section class="page hidden" id="page-friends">
       <h2>FRIENDS</h2>
-      <div class="card">
-        <h3>ADD FRIEND</h3>
-        <input id="addFriend" placeholder="UserID, Nick or Gmail">
-        <button class="cta small" id="btnAddFriend">SEND REQUEST</button>
-        <p id="friendStatus" class="status"></p>
-      </div>
+      <div class="card"><h3>ADD FRIEND</h3><div class="row"><input id="addFriend" placeholder="USERID OU DISPLAYNAME"><button class="cta small" id="btnAddFriend">ADD</button></div><p id="friendStatus" class="status"></p></div>
+      <h3 id="onlineCount">ONLINE — 0</h3><div id="friendList" class="list"></div>
       <h3>REQUESTS</h3><div id="requestList" class="list"></div>
-      <h3>CONTACTS</h3><div id="friendList" class="list"></div>
-      <h3>CHAT</h3><div id="chatBox" class="chat"></div>
-      <div class="row"><input id="chatInput" placeholder="Message"><button class="cta small" id="btnChat">SEND</button></div>
+      <button class="chip" id="btnChatOpen">CHAT</button>
     </section>
     <section class="page hidden" id="page-notifications"><h2>NOTIFICATIONS</h2><div id="notifList" class="list"></div></section>
-    <section class="page hidden" id="page-leaderboard"><h2>LEADERBOARD</h2><div id="leaderList" class="list"></div></section>
+    <section class="page hidden" id="page-ranks">
+      <h2>RANKS</h2><div class="card"><div class="row"><span class="key">LEVEL</span><span class="value" id="rankLevel">1</span></div><div class="row"><span class="key">XP ATUAL</span><span class="value" id="rankXp">0</span></div><div class="row"><span class="key">NEXT RANK</span><span class="value" id="rankNext">—</span></div><div class="row"><span class="key">WINS / KILLS</span><span class="value" id="rankStats">0 / 0</span></div></div>
+      <h3>LEADERBOARD</h3><div id="leaderList" class="list"></div>
+      <h3>RANK LADDER</h3><div id="rankLadder" class="list"></div>
+    </section>
     <section class="page hidden" id="page-settings">
       <h2>SETTINGS</h2>
-      <div class="card">
-        <h3>SERVER</h3><p id="serverUrlLabel" class="status"></p>
-        <h3>CONTROLS</h3><p class="hint">WASD move · Mouse aim · Click fire · R reload · Shift sprint · Esc pause</p>
-        <h3>VERSION</h3><p id="versionLabel" class="status"></p>
-      </div>
+      <div class="row" id="cfgTabs"><button class="chip active" data-cfg="0">ACCOUNT</button><button class="chip" data-cfg="1">SECURITY</button><button class="chip" data-cfg="2">OTHERS</button></div>
+      <div id="cfgContent" class="card wide"></div>
     </section>
     <section class="page hidden" id="page-admin">
       <h2>ADMIN CONSOLE</h2>
-      <div class="card">
-        <h3>GAIN ITEMS / STATS</h3>
-        <div class="row"><input id="adminGive" placeholder="Item or stat"><button class="cta small" id="btnGive">GIVE</button></div>
-        <p id="adminStatus" class="status"></p>
+      <div id="adminLogin" class="card wide"><h3>ACESSO RESTRITO</h3><div class="row"><input id="adminUser" placeholder="ADMIN USER"><input id="adminPass" type="password" placeholder="ADMIN PASSWORD"></div><button class="cta small" id="btnAdminAuth">AUTENTICAR</button><p id="adminStatus" class="status"></p></div>
+      <div id="adminPanel" class="hidden">
+        <div class="row"><button class="chip" data-admin="give">GIVE</button><button class="chip" data-admin="notify">NOTIFY</button><button class="chip" data-admin="announce">ANNOUNCE</button><button class="chip" data-admin="gmail">ADMIN GMAIL</button></div>
+        <div id="adminBody" class="card wide"></div>
+        <div class="row"><input id="adminCmd" placeholder="help"><button class="cta small" id="btnAdminCmd">EXEC</button></div>
+        <div id="adminTerminal" class="chat"></div>
       </div>
     </section>
   </main>
 </div>
 
-<!-- GAME -->
+<!-- MODALS -->
+<div id="modalProfile" class="modal hidden"><div class="modal-box"><h2>ACCOUNT / PLAYER PROFILE</h2>
+  <div id="profileBody"></div>
+  <div class="row"><button class="chip" id="btnSaveProfile">SAVE CHANGES</button><button class="chip" id="btnLogout">LOG OUT</button><button class="chip" id="btnProfileClose">CLOSE</button></div>
+</div></div>
+<div id="modalRank" class="modal hidden"><div class="modal-box"><h2>RANK</h2><div id="rankBody"></div><button class="chip" id="btnRankClose">CLOSE</button></div></div>
+<div id="modalChat" class="modal hidden"><div class="modal-box"><h2>CHAT</h2><div class="row"><button class="chip active" data-scope="team">TEAM</button><button class="chip" data-scope="all">ALL</button></div><div id="chatBox" class="chat"></div><div class="row"><input id="chatInput" placeholder="MESSAGE (ENTER TO SEND)"><button class="cta small" id="btnChat">SEND</button></div><button class="chip" id="btnChatClose">CLOSE</button></div></div>
+
 <div id="hud" class="hidden">
-  <div class="hud-top">
-    <span>HP <b id="hp">100</b></span><span>KILLS <b id="kills">0</b></span>
-    <span>AMMO <b id="ammo">12 / 60</b></span><span>FPS <b id="fps">0</b></span>
-    <span id="hudMode" class="label">SOLO</span>
-  </div>
+  <div class="hud-top"><span>HP <b id="hp">100</b></span><span>KILLS <b id="kills">0</b></span><span>AMMO <b id="ammo">12 / 60</b></span><span>FPS <b id="fps">0</b></span><span id="hudMode" class="label">SOLO</span></div>
   <div id="killfeed" class="hud-bottom"></div>
+  <div id="scoreboard" class="scoreboard hidden"><h3>MATCH DETAILS — TAB</h3><div id="scoreRows"></div></div>
+  <div id="gameChat" class="game-chat hidden"><div id="gameChatBox"></div><input id="gameChatInput" placeholder="MESSAGE"></div>
   <button id="btnPause" class="hud-pause">II</button>
 </div>
 <div id="pause" class="screen hidden"><h2>PAUSED</h2><button class="cta" id="resume">RESUME</button><button class="link" id="quit">QUIT TO LOBBY</button></div>
 <div id="gameover" class="screen hidden"><h2>MATCH OVER</h2><p id="result"></p><button class="cta" id="again">PLAY AGAIN</button><button class="link" id="quit2">QUIT TO LOBBY</button></div>
 
 <script>
-window.addEventListener('error', e => { var t = document.getElementById('loadtext'); if (t && !t.textContent.startsWith('ERROR')) t.textContent = 'ERROR: ' + e.message; });
+window.addEventListener('error', e => { console.error('JSERR', (e.error && e.error.stack) || e.message); var t = document.getElementById('loadtext'); if (t && !t.textContent.startsWith('ERROR')) t.textContent = 'ERROR: ' + e.message; });
 </script>
 <script src="src/bundle.js"></script>
 </body>
 </html>
-

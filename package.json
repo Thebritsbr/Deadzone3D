@@ -5,7 +5,7 @@
   "description": "Deadzone3D - top-down 3D shooter for Windows by Lume Studio INC",
   "main": "main.js",
   "scripts": {
-    "bundle": "esbuild src/entry.js --bundle --format=iife --external:electron --outfile=src/bundle.js",
+    "bundle": "esbuild src/entry.js --bundle --format=iife --external:electron --external:fs --external:path --outfile=src/bundle.js",
     "start": "electron .",
     "dist": "electron-builder --win portable --x64"
   },
@@ -21,7 +21,10 @@
     "appId": "com.lumestudio.deadzone3d",
     "productName": "Deadzone3D",
     "asar": false,
-    "win": { "target": "portable" },
+    "win": {
+      "target": "portable",
+      "icon": "assets/icon.ico"
+    },
     "files": [
       "main.js",
       "game.html",

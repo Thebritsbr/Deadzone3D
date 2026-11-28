@@ -1,5 +1,6 @@
 // Deadzone3D — 3D top-down shooter engine (Three.js).
 import * as THREE from 'three';
+import { createWeaponModel } from './models.js';
 
 const $ = id => document.getElementById(id);
 const app = $('app');
@@ -55,9 +56,16 @@ const playerGeo = new THREE.CapsuleGeometry(0.7, 1.4, 6, 12);
 const playerMat = new THREE.MeshStandardMaterial({ color: COLORS.ink, roughness: 0.45, metalness: 0.25 });
 const player = new THREE.Mesh(playerGeo, playerMat);
 player.castShadow = true; scene.add(player);
-const gun = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 2.2),
-  new THREE.MeshStandardMaterial({ color: COLORS.red }));
-gun.position.set(0.75, 1.1, 0.9); player.add(gun);
+const gunHolder = new THREE.Group();
+gunHolder.position.set(0.78, 1.05, 0.55);
+player.add(gunHolder);
+let gunModel = null;
+function setWeaponModel(kind, skin) {
+  if (gunModel) gunHolder.remove(gunModel);
+  gunModel = createWeaponModel(kind || 'pistol', skin || 'default');
+  gunHolder.add(gunModel);
+}
+setWeaponModel('pistol', 'default');
 const ring = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.25, 32),
   new THREE.MeshBasicMaterial({ color: COLORS.blue, side: THREE.DoubleSide, transparent: true, opacity: 0.8 }));
 ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; scene.add(ring);
@@ -108,12 +116,16 @@ function updateHud() {
   $('ammo').textContent = mag + ' / ' + reserve;
 }
 function blocked(x, z) { return walls.some(w => w.box.containsPoint(new THREE.Vector3(x, 1, z))); }
-function reload() { if (reloadT > 0 || reserve <= 0) return; reloadT = 1.1; }
+function reload() { if (reloadT > 0 || reserve <= 0) return; reloadT = weapon.reload || 1.1; }
 
 function shoot() {
   if (mag <= 0) { reload(); return; }
-  mag--; fireCd = 0.16; updateHud();
+  mag--; fireCd = weapon.fireInterval || 0.16; updateHud();
   const dir = new THREE.Vector3().subVectors(aimPoint, player.position).setY(0).normalize();
+  const spread = weapon.spread || 0.02;
+  dir.x += (Math.random() - 0.5) * spread;
+  dir.z += (Math.random() - 0.5) * spread;
+  dir.normalize();
   const m = new THREE.Mesh(bulletGeo, bulletMat);
   m.position.copy(player.position).addScaledVector(dir, 1.4).setY(1.2);
   scene.add(m);
@@ -121,7 +133,7 @@ function shoot() {
   burst(m.position, COLORS.amber, 4);
   if (callbacks.onShot) callbacks.onShot({
     x: player.position.x, y: player.position.z,
-    angle: Math.atan2(dir.x, dir.z), damage: weapon.dmg
+    angle: Math.atan2(dir.x, dir.z), damage: weapon.damage || weapon.dmg || 25
   });
 }
 
@@ -170,7 +182,7 @@ function loop(now) {
     b.mesh.position.addScaledVector(b.dir, b.speed * dt); b.life -= dt;
     for (const e of enemies) {
       if (b.mesh.position.distanceTo(e.mesh.position) < 1.3) {
-        e.hp -= weapon.dmg; b.life = 0; burst(b.mesh.position, COLORS.red, 5);
+        e.hp -= weapon.damage || weapon.dmg || 25; b.life = 0; burst(b.mesh.position, COLORS.red, 5);
         if (e.hp <= 0) { kills++; scene.remove(e.mesh); e.dead = true; burst(e.mesh.position, COLORS.red, 10); updateHud(); }
         break;
       }
@@ -237,6 +249,7 @@ window.DZ3D = {
     online = !!opts?.online;
     mode = opts?.mode || 'solo';
     if (opts?.weapon) weapon = opts.weapon;
+    setWeaponModel(weapon.kind || 'pistol', weapon.skin || 'default');
     mag = weapon.mag; reserve = weapon.mag * 5;
     clearEntities();
     running = true; paused = false;
@@ -258,6 +271,7 @@ window.DZ3D = {
   },
   setWeapon(w) {
     weapon = w || weapon;
+    setWeaponModel(weapon.kind || 'pistol', weapon.skin || 'default');
     mag = weapon.mag; reserve = weapon.mag * 5; updateHud();
   },
   state() {
