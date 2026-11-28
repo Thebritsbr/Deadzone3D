@@ -2,7 +2,7 @@
 AppId={{B41C7D92-6E38-4F15-A2D0-9C8E5F3A1D47}}
 AppName=Deadzone3D
 AppPublisher=Lume Studio INC
-AppVersion=1.2.1
+AppVersion=1.2.2
 AppComments=Deadzone3D - full 3D edition
 AppCopyright=Lume Studio INC
 SetupIconFile=..\assets\icon.ico
@@ -13,7 +13,7 @@ DisableDirPage=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\dist
-OutputBaseFilename=DeadzoneSetup_v1.2.1
+OutputBaseFilename=DeadzoneSetup_v1.2.2
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern

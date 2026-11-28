@@ -60,9 +60,15 @@ async function googleSignIn() {
     const finish = r => { if (done) return; done = true; try { srv.close(); } catch {} clearTimeout(timer); resolve(r); };
     const srv = http.createServer((req, res) => {
       const q = parseQuery(req.url.split('?')[1] || '');
+      // Browsers request /favicon.ico on the loopback page. Ignore anything that is not
+      // the OAuth callback, otherwise the state check fails before Google redirects.
+      if (!q.code && !q.state && !q.error) {
+        res.writeHead(404); res.end(); return;
+      }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end('<html><body style="background:#0F1923;color:#ECE8E1;font-family:Arial;text-align:center;padding:60px">' +
         '<h1 style="color:#ff4655">DEADZONE3D</h1><p>You can close this window and return to the game.</p></body></html>');
+      if (q.error) return finish({ ok: false, error: 'Google sign-in was cancelled: ' + q.error });
       if (q.state !== state) return finish({ ok: false, error: 'Invalid OAuth state. Please try again.' });
       if (!q.code) return finish({ ok: false, error: 'Google did not return a code.' });
       (async () => {

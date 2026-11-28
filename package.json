@@ -1,32 +1,46 @@
 {
-  "name": "deadzone3d",
-  "version": "1.2.1",
-  "private": true,
-  "description": "Deadzone3D - top-down 3D shooter and online backend by Lume Studio INC",
-  "main": "main.js",
-  "scripts": {
-    "start": "node server.mjs",
-    "game": "electron .",
-    "bundle": "esbuild src/entry.js --bundle --format=iife --external:electron --external:fs --external:path --outfile=src/bundle.js",
-    "dist": "electron-builder --win portable --x64"
-  },
-  "engines": { "node": ">=20" },
-  "dependencies": {
-    "three": "^0.181.0",
-    "express": "^5.1.0",
-    "ws": "^8.18.0"
-  },
-  "devDependencies": {
-    "electron": "^45.4.1",
-    "electron-builder": "^26.18.0",
-    "esbuild": "^0.28.2"
-  },
-  "build": {
-    "appId": "com.lumestudio.deadzone3d",
-    "productName": "Deadzone3D",
-    "asar": false,
-    "win": { "target": "portable", "icon": "assets/icon.ico" },
-    "files": ["main.js", "game.html", "game.css", "src/**/*", "config/**/*", "assets/**/*"]
-  },
-  "allowScripts": { "esbuild@0.28.2": true }
+    "name":  "deadzone3d",
+    "version":  "1.2.2",
+    "private":  true,
+    "description":  "Deadzone3D - top-down 3D shooter and online backend by Lume Studio INC",
+    "main":  "main.js",
+    "scripts":  {
+                    "start":  "node server.mjs",
+                    "game":  "electron .",
+                    "bundle":  "esbuild src/entry.js --bundle --format=iife --external:electron --external:fs --external:path --outfile=src/bundle.js",
+                    "dist":  "electron-builder --win portable --x64"
+                },
+    "engines":  {
+                    "node":  "\u003e=20"
+                },
+    "dependencies":  {
+                         "three":  "^0.181.0",
+                         "express":  "^5.1.0",
+                         "ws":  "^8.18.0"
+                     },
+    "devDependencies":  {
+                            "electron":  "^45.4.1",
+                            "electron-builder":  "^26.18.0",
+                            "esbuild":  "^0.28.2"
+                        },
+    "build":  {
+                  "appId":  "com.lumestudio.deadzone3d",
+                  "productName":  "Deadzone3D",
+                  "asar":  false,
+                  "win":  {
+                              "target":  "portable",
+                              "icon":  "assets/icon.ico"
+                          },
+                  "files":  [
+                                "main.js",
+                                "game.html",
+                                "game.css",
+                                "src/**/*",
+                                "config/**/*",
+                                "assets/**/*"
+                            ]
+              },
+    "allowScripts":  {
+                         "esbuild@0.28.2":  true
+                     }
 }

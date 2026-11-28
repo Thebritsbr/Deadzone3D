@@ -1,1 +1,5 @@
-{ "Enabled": false, "ClientId": "", "ClientSecret": "" }
+{ 
+"Enabled": false,
+"ClientId": "",
+"ClientSecret": "" 
+}
