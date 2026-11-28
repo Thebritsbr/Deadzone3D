@@ -2,45 +2,44 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Deadzone — System Requirements</title>`n<link rel="icon" href="DeadzoneIcon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Requirements — Deadzone3D</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="topbar"><div class="brand"><span class="logo">D</span> DEADZONE</div>
-<nav><a class="tablink" href="index.html">DOWNLOAD</a><a class="tablink active" href="requirements.html">REQUIREMENTS</a><a class="tablink" href="privacy.html">PRIVACY</a><a class="tablink" href="terms.html">TERMS</a><a class="tablink" href="releases.html">RELEASES</a></nav></header>
+<header class="topbar"><div class="brand"><span class="logo">D</span> DEADZONE<span style="color:var(--red)">3D</span></div>
+<nav><a class="tablink" href="index.html">HOME</a><a class="tablink active" href="requirements.html">REQUIREMENTS</a><a class="tablink" href="privacy.html">PRIVACY</a><a class="tablink" href="terms.html">TERMS</a></nav></header>
 <main>
-<p class="hint">Last updated: 2026-11-27 | Lume Studio INC | Deadzone2D v4.6.7</p>
+<p class="hint">Last updated: 2026-11-28 | Lume Studio INC | Deadzone3D v1.2.0</p>
 
 <h2 class="lead">System Requirements</h2>
-<p class="lead">Deadzone2D is a lightweight 2D top-down shooter built with C# WinForms and GDI+. It does not use a game engine or a dedicated GPU. The installer is about 2.6 MB and the installed game folder is under 1 MB.</p>
+<p class="lead">Deadzone3D is a top-down 3D shooter built with Three.js and Electron. It uses WebGL 2 with a software fallback for machines without a dedicated GPU.</p>
 
 <div class="card"><div class="row"><span class="key">Minimum (playable)</span><span class="value">Windows PC</span></div>
 <p class="hint"><b>OS:</b> Windows 10 64-bit (version 1903 or newer) or Windows 11.</p>
-<p class="hint"><b>Runtime:</b> .NET 8 Desktop Runtime (<span style="color:#f2c846">Microsoft.WindowsDesktop.App 8.0</span>). The installer does not bundle it; install it from Microsoft if it is missing.</p>
 <p class="hint"><b>CPU:</b> Dual-core 1.6 GHz (Intel Core i3 / AMD Ryzen 3 or equivalent).</p>
-<p class="hint"><b>RAM:</b> 2 GB.</p>
-<p class="hint"><b>Storage:</b> 100 MB of free disk space (game files are under 1 MB; the installer is ~2.6 MB).</p>
-<p class="hint"><b>Graphics:</b> Any display adapter that supports DirectX 11. Rendering is done by GDI+ on the CPU, so no dedicated video card is needed.</p>
+<p class="hint"><b>RAM:</b> 4 GB.</p>
+<p class="hint"><b>Storage:</b> ~250 MB of free disk space.</p>
+<p class="hint"><b>Graphics:</b> WebGL 2 capable adapter. A software (SwiftShader) fallback is included and is used automatically when needed.</p>
 <p class="hint"><b>Display:</b> 1280 x 720, 16:9.</p>
 <p class="hint"><b>Input:</b> Keyboard and mouse.</p></div>
 
-<div class="card"><div class="row"><span class="key">Recommended</span><span class="value">Smooth 2D</span></div>
+<div class="card"><div class="row"><span class="key">Recommended</span><span class="value">Smooth 3D</span></div>
 <p class="hint"><b>CPU:</b> Quad-core 3.0 GHz (Intel Core i5 / AMD Ryzen 5 or better).</p>
-<p class="hint"><b>RAM:</b> 4 GB or more.</p>
-<p class="hint"><b>Storage:</b> 1 GB free on an SSD (leaves room for updates and local account data).</p>
+<p class="hint"><b>RAM:</b> 8 GB or more.</p>
+<p class="hint"><b>Storage:</b> 1 GB free on an SSD (leaves room for updates and profile data).</p>
 <p class="hint"><b>Display:</b> 1920 x 1080 or higher.</p>
-<p class="hint"><b>Network:</b> Broadband connection for online sign-in, friends, chat and matchmaking. Offline/local play needs no network.</p></div>
+<p class="hint"><b>Network:</b> Broadband connection for Google sign-in, friends, chat and matchmaking. Guest mode works offline.</p></div>
 
 <div class="card"><div class="row"><span class="key">Architecture</span><span class="value">x64</span></div>
-<p class="hint">The game is built for <b>Windows x64</b> with <b>.NET 8</b> and uses WinForms/GDI+. The executable is <span style="color:#f2c846">Deadzone2DApp.exe</span> and the installer is <span style="color:#f2c846">DeadzoneSetup_v4.6.7.exe</span>. Installation requires administrator rights to write to Program Files.</p>
-<p class="hint">Local data (accounts, chat, settings) is stored in <span style="color:#f2c846">%LOCALAPPDATA%\Deadzone2D</span> and survives updates.</p></div>
+<p class="hint">The game is built for <b>Windows x64</b>. The executable is <span style="color:#f2c846">Deadzone3D.exe</span> and the installer is <span style="color:#f2c846">DeadzoneSetup_v1.2.0.exe</span>. Installation requires administrator rights to write to Program Files.</p>
+<p class="hint">Local preferences are stored in <span style="color:#f2c846">%LOCALAPPDATA%\Deadzone3D</span> and survive updates. No passwords are stored locally.</p></div>
 
 <div class="card"><div class="row"><span class="key">Online server</span><span class="value">Node.js 20+</span></div>
-<p class="hint">The public server runs at <b>https://deadzone2d.onrender.com</b>. It is a Node.js 20+ service using Express and WebSocket. The game connects automatically; no API key or URL configuration is needed.</p>
-<p class="hint">For self-hosting, run <span style="color:#f2c846">npm install</span> and <span style="color:#f2c846">npm start</span>. The server listens on port 3000 by default (or the PORT environment variable) and stores data in <span style="color:#f2c846">data/server.json</span>. The included <span style="color:#f2c846">render.yaml</span> deploys a free Render web service.</p></div>
+<p class="hint">The public server runs at <b>https://deadzone2d.onrender.com</b>. It provides accounts, sessions, friends, chat, matchmaking and cross-play pairing. The game connects automatically; no API key or URL configuration is needed.</p>
+<p class="hint">For self-hosting, run <span style="color:#f2c846">npm install</span> and <span style="color:#f2c846">npm start</span>. The server listens on port 3000 by default (or the PORT environment variable) and stores data in <span style="color:#f2c846">data/server.json</span>.</p></div>
 
 <div class="card"><div class="row"><span class="key">Need help?</span><span class="value">Open an issue</span></div>
-<p class="hint">If the game fails to start, make sure .NET 8 Desktop Runtime is installed and that you are running the x64 build on 64-bit Windows: <a style="color:#f2c846" href="https://github.com/Thebritsbr/Deadzone2D/issues">github.com/Thebritsbr/Deadzone2D/issues</a>.</p></div>
+<p class="hint">If the game fails to start, check that your graphics driver supports WebGL 2 and that you are running the x64 build: <a style="color:#f2c846" href="https://github.com/Thebritsbr/Deadzone3D/issues">github.com/Thebritsbr/Deadzone3D/issues</a>.</p></div>
 </main>
 </body></html>

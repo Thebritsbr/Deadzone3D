@@ -1,0 +1,36 @@
+[Setup]
+AppId={{B41C7D92-6E38-4F15-A2D0-9C8E5F3A1D47}}
+AppName=Deadzone3D
+AppPublisher=Lume Studio INC
+AppVersion=1.2.0
+AppComments=Deadzone3D - full 3D edition
+AppCopyright=Lume Studio INC
+DefaultDirName={commonpf}\Deadzone3D
+DefaultGroupName=Deadzone3D
+DisableWelcomePage=yes
+DisableDirPage=no
+DisableProgramGroupPage=yes
+PrivilegesRequired=admin
+OutputDir=..\dist
+OutputBaseFilename=DeadzoneSetup_v1.2.0
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+WizardResizable=no
+
+[Messages]
+WizardPreparing=Preparing Deadzone3D installation...
+
+[Languages]
+Name: english; MessagesFile: compiler:Default.isl
+
+[Files]
+Source: "..\dist\win-unpacked\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{group}\Deadzone3D"; Filename: "{app}\Deadzone3D.exe"; WorkingDir: "{app}"
+Name: "{commondesktop}\Deadzone3D"; Filename: "{app}\Deadzone3D.exe"; WorkingDir: "{app}"
+
+[Run]
+Filename: "{app}\Deadzone3D.exe"; Description: "Launch Deadzone3D"; Flags: postinstall nowait
+

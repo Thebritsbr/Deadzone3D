@@ -1,9 +1,0 @@
-{
-  "Window": {
-    "Title": "Deadzone2D",
-    "TitleBarColor": "#000000"
-  },
-  "Lobby": {
-    "MaxVisiblePlayers": 16
-  }
-}

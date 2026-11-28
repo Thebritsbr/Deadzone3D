@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deadzone3D</title>
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<div id="app"></div>
+
+<!-- SPLASH -->
+<div id="splash" class="screen">
+  <div class="logo-mark">D</div><h1>DEADZONE<span>3D</span></h1>
+  <div class="loadbar"><i id="loadfill"></i></div><p id="loadtext" class="label">STARTING</p>
+</div>
+
+<!-- LOGIN -->
+<div id="login" class="screen hidden">
+  <div class="login-card">
+    <div class="logo-mark small">D</div>
+    <h1>DEADZONE<span>3D</span></h1>
+    <p class="tagline">Top-down 3D shooter · Lume Studio INC</p>
+    <button class="cta" id="btnGoogle">SIGN IN WITH GOOGLE</button>
+    <button class="cta ghost" id="btnGuest">CONTINUE AS GUEST</button>
+    <p id="loginStatus" class="status"></p>
+    <p class="hint">No local accounts. Google keeps your profile; Guest is temporary.</p>
+  </div>
+</div>
+
+<!-- LOBBY -->
+<div id="lobby" class="screen hidden lobby">
+  <aside class="side">
+    <div class="brand"><span class="logo-mark tiny">D</span><b>DEADZONE<b class="red">3D</b></b></div>
+    <nav id="nav">
+      <button class="nav-item active" data-page="play">▶ PLAY</button>
+      <button class="nav-item" data-page="weapons">▣ WEAPONS</button>
+      <button class="nav-item" data-page="announcements">◈ NEWS</button>
+      <button class="nav-item" data-page="vault">▤ VAULT</button>
+      <button class="nav-item" data-page="shop">◆ SHOP</button>
+      <button class="nav-item" data-page="friends">☰ FRIENDS</button>
+      <button class="nav-item" data-page="notifications">◉ ALERTS</button>
+      <button class="nav-item" data-page="leaderboard">♛ RANKS</button>
+      <button class="nav-item" data-page="settings">⚙ SETTINGS</button>
+      <button class="nav-item" data-page="admin">✦ ADMIN</button>
+    </nav>
+    <div class="side-foot">
+      <div id="onlineDot" class="dot"></div><span id="onlineLabel">OFFLINE</span>
+      <div class="uid" id="userId">—</div>
+    </div>
+  </aside>
+  <main class="content">
+    <header class="topbar">
+      <div><span class="label">PLAYER</span> <b id="topNick">—</b></div>
+      <div><span class="label">LEVEL</span> <b id="topLevel">1</b></div>
+      <div><span class="label">COINS</span> <b id="topCoins" class="gold">0</b></div>
+      <button id="btnSignout" class="link">SIGN OUT</button>
+    </header>
+
+    <section class="page" id="page-play">
+      <h2>PLAY</h2>
+      <p class="tagline">Choose your platform and find a match.</p>
+      <div class="card wide">
+        <h3>MATCHMAKING</h3>
+        <div class="label">PLATFORM</div>
+        <div class="row">
+          <button class="chip active" data-platform="computer">PLAY WITH COMPUTER</button>
+          <button class="chip" data-platform="mobile">PLAY WITH MOBILE</button>
+        </div>
+        <div class="label">SQUAD</div>
+        <div class="row">
+          <button class="chip active" data-squad="1">SOLO</button>
+          <button class="chip" data-squad="2">DUO</button>
+          <button class="chip" data-squad="3">TRIO</button>
+        </div>
+        <div class="label">MODE</div>
+        <div class="row">
+          <button class="chip active" data-mode="computer">NORMAL</button>
+          <button class="chip" data-mode="royale">DEAD ROYALE</button>
+        </div>
+        <button class="cta" id="btnFind">FIND MATCH</button>
+        <p id="queueStatus" class="status"></p>
+      </div>
+    </section>
+
+    <section class="page hidden" id="page-weapons"><h2>WEAPONS</h2><div id="weaponList" class="grid"></div></section>
+    <section class="page hidden" id="page-announcements"><h2>ANNOUNCEMENTS</h2><div id="newsList" class="list"></div></section>
+    <section class="page hidden" id="page-vault"><h2>VAULT</h2><div id="vaultList" class="grid"></div></section>
+    <section class="page hidden" id="page-shop"><h2>DEAD ROYAL SHOP</h2><div id="shopList" class="grid"></div></section>
+    <section class="page hidden" id="page-friends">
+      <h2>FRIENDS</h2>
+      <div class="card">
+        <h3>ADD FRIEND</h3>
+        <input id="addFriend" placeholder="UserID, Nick or Gmail">
+        <button class="cta small" id="btnAddFriend">SEND REQUEST</button>
+        <p id="friendStatus" class="status"></p>
+      </div>
+      <h3>REQUESTS</h3><div id="requestList" class="list"></div>
+      <h3>CONTACTS</h3><div id="friendList" class="list"></div>
+      <h3>CHAT</h3><div id="chatBox" class="chat"></div>
+      <div class="row"><input id="chatInput" placeholder="Message"><button class="cta small" id="btnChat">SEND</button></div>
+    </section>
+    <section class="page hidden" id="page-notifications"><h2>NOTIFICATIONS</h2><div id="notifList" class="list"></div></section>
+    <section class="page hidden" id="page-leaderboard"><h2>LEADERBOARD</h2><div id="leaderList" class="list"></div></section>
+    <section class="page hidden" id="page-settings">
+      <h2>SETTINGS</h2>
+      <div class="card">
+        <h3>SERVER</h3><p id="serverUrlLabel" class="status"></p>
+        <h3>CONTROLS</h3><p class="hint">WASD move · Mouse aim · Click fire · R reload · Shift sprint · Esc pause</p>
+        <h3>VERSION</h3><p id="versionLabel" class="status"></p>
+      </div>
+    </section>
+    <section class="page hidden" id="page-admin">
+      <h2>ADMIN CONSOLE</h2>
+      <div class="card">
+        <h3>GAIN ITEMS / STATS</h3>
+        <div class="row"><input id="adminGive" placeholder="Item or stat"><button class="cta small" id="btnGive">GIVE</button></div>
+        <p id="adminStatus" class="status"></p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- GAME -->
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <span>HP <b id="hp">100</b></span><span>KILLS <b id="kills">0</b></span>
+    <span>AMMO <b id="ammo">12 / 60</b></span><span>FPS <b id="fps">0</b></span>
+    <span id="hudMode" class="label">SOLO</span>
+  </div>
+  <div id="killfeed" class="hud-bottom"></div>
+  <button id="btnPause" class="hud-pause">II</button>
+</div>
+<div id="pause" class="screen hidden"><h2>PAUSED</h2><button class="cta" id="resume">RESUME</button><button class="link" id="quit">QUIT TO LOBBY</button></div>
+<div id="gameover" class="screen hidden"><h2>MATCH OVER</h2><p id="result"></p><button class="cta" id="again">PLAY AGAIN</button><button class="link" id="quit2">QUIT TO LOBBY</button></div>
+
+<script>
+window.addEventListener('error', e => { var t = document.getElementById('loadtext'); if (t && !t.textContent.startsWith('ERROR')) t.textContent = 'ERROR: ' + e.message; });
+</script>
+<script src="src/bundle.js"></script>
+</body>
+</html>
+

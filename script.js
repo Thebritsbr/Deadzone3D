@@ -1,4 +1,4 @@
-const links = document.querySelectorAll('.tablink');
+const links = document.querySelectorAll('.tablink[data-tab]');
 for (const link of links) {
   link.addEventListener('click', () => {
     document.querySelectorAll('.tablink').forEach(l => l.classList.remove('active'));
@@ -7,11 +7,9 @@ for (const link of links) {
     document.getElementById(link.dataset.tab).classList.add('active');
   });
 }
+
+// Version is published through update.json for the in-game updater only.
 fetch('update.json').then(r => r.json()).then(d => {
-  document.getElementById('version').textContent = d.Version || '4.6.7';
-  document.getElementById('latest').textContent = d.Version || '—';
-  document.getElementById('notes').textContent = d.Notes || 'No notes available.';
-}).catch(() => {
-  document.getElementById('latest').textContent = '4.6.7';
-  document.getElementById('notes').textContent = 'Check back soon.';
-});
+  const el = document.getElementById('version');
+  if (el && el.textContent.indexOf('1.2.0') < 0) el.textContent = 'Version ' + (d.Version || '1.2.0');
+}).catch(() => {});

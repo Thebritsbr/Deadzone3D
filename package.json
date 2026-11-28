@@ -1,19 +1,35 @@
 {
-  "name": "deadzone2d-server",
-  "version": "1.0.0",
+  "name": "deadzone3d",
+  "version": "1.2.0",
   "private": true,
-  "type": "module",
-  "description": "Deadzone2D online backend: accounts, friends, chat and matchmaking.",
+  "description": "Deadzone3D - top-down 3D shooter for Windows by Lume Studio INC",
+  "main": "main.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js",
-    "test": "node --test"
-  },
-  "engines": {
-    "node": ">=20"
+    "bundle": "esbuild src/entry.js --bundle --format=iife --external:electron --outfile=src/bundle.js",
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64"
   },
   "dependencies": {
-    "express": "^5.1.0",
-    "ws": "^8.18.0"
-  }
+    "three": "^0.181.0"
+  },
+  "devDependencies": {
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2"
+  },
+  "build": {
+    "appId": "com.lumestudio.deadzone3d",
+    "productName": "Deadzone3D",
+    "asar": false,
+    "win": { "target": "portable" },
+    "files": [
+      "main.js",
+      "game.html",
+      "game.css",
+      "src/**/*",
+      "config/**/*",
+      "assets/**/*"
+    ]
+  },
+  "allowScripts": { "esbuild@0.28.2": true }
 }
