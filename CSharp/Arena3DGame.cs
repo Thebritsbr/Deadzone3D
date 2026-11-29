@@ -29,6 +29,11 @@ namespace Deadzone2D
         private VertexBuffer _cube = null!, _sphere = null!, _plane = null!;
         private IndexBuffer _cubeIdx = null!, _sphereIdx = null!, _planeIdx = null!;
         private int _cubeTris, _sphereTris, _planeTris;
+        private VertexPositionNormalTexture[] _cubeTemplate = null!;
+        private int[] _cubeIndexTemplate = null!;
+        private VertexBuffer _staticWalls = null!, _staticWood = null!;
+        private IndexBuffer _staticWallsIdx = null!, _staticWoodIdx = null!;
+        private int _staticWallsTris, _staticWoodTris;
         private SoundEffect _shotSound = null!, _reloadSound = null!, _hitSound = null!;
 
         private struct Fighter { public Vector3 Pos; public float Rot, Hp, Cd, Speed, Walk; public bool Dead; }
@@ -53,17 +58,19 @@ namespace Deadzone2D
         private Matrix _view, _proj;
         private string _hudText = "", _feedText = "";
         private float _feedT;
-        private bool _chatOpen, _scoreOpen, _training, _loadoutOpen, _loading = true, _mouseLocked = true;
+        private bool _chatOpen, _scoreOpen, _training, _loadoutOpen, _loading = true, _mouseLocked = true, _skipMouse = true;
         private float _loadingT = 1.8f;
         private int _weaponIndex;
-        private readonly (string Name, int Damage, int Mag, float Fire, Color Color, string Kind)[] _weapons =
+        private readonly (string Name, int Damage, int Mag, float Fire, Color Color, string Kind, string Model)[] _weapons =
         {
-            ("GLOCK-18", 26, 12, .17f, new Color(255, 70, 85), "pistol"),
-            ("MP40", 18, 32, .085f, new Color(255, 205, 120), "smg"),
-            ("AK-47", 33, 30, .12f, new Color(245, 166, 92), "rifle"),
-            ("AWM", 90, 5, 1.25f, new Color(150, 235, 255), "sniper"),
-            ("MINI UZI", 15, 32, .06f, new Color(255, 220, 140), "uzi")
+            ("GLOCK-18", 26, 12, .17f, new Color(255, 70, 85), "pistol", "Glock.obj"),
+            ("MP40", 18, 32, .085f, new Color(255, 205, 120), "smg", "Mp40.obj"),
+            ("AK-47", 33, 30, .12f, new Color(245, 166, 92), "rifle", "Ak47.obj"),
+            ("AWM", 90, 5, 1.25f, new Color(150, 235, 255), "sniper", "SniperAWM.obj"),
+            ("MINI UZI", 15, 32, .06f, new Color(255, 220, 140), "uzi", "MiniUZI.obj")
         };
+        private ObjMesh[] _gunModels = null!;
+        private ObjMesh? _characterModel;
         private readonly Dictionary<string, Texture2D> _texts = new();
 
 
@@ -90,13 +97,15 @@ namespace Deadzone2D
             Exiting += (_s, _e) => HandleExit();
             foreach (var r in _options.Remotes)
                 _remotes.Add(new RemoteFighter { Id = r.Id, Pos = new Vector3(-18, 0, -18) });
-            var screen = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
+            // Lightweight profile for low-end integrated graphics.
             _gfx = new GraphicsDeviceManager(this)
             {
-                PreferredBackBufferWidth = screen.Width,
-                PreferredBackBufferHeight = screen.Height,
-                PreferMultiSampling = true
+                PreferredBackBufferWidth = 960,
+                PreferredBackBufferHeight = 540,
+                PreferMultiSampling = false
             };
+            IsFixedTimeStep = true;
+            TargetElapsedTime = System.TimeSpan.FromMilliseconds(33); // ~30 FPS cap
             IsMouseVisible = false;
             Window.Title = "Deadzone3D — First Person";
             Content.RootDirectory = "Content";
@@ -114,6 +123,7 @@ namespace Deadzone2D
             BuildTextures();
             BuildSounds();
             BuildArena();
+            BuildStaticMeshes();
             _prevMouse = Mouse.GetState();
             _prevKeys = Keyboard.GetState();
             Mouse.SetPosition(GraphicsDevice.Viewport.Width / 2, GraphicsDevice.Viewport.Height / 2);
@@ -147,6 +157,8 @@ namespace Deadzone2D
                 idx.Add(s); idx.Add(s + 2); idx.Add(s + 3);
             }
             SetMesh(ref _cube, ref _cubeIdx, verts, idx, out _cubeTris);
+            _cubeTemplate = verts.ToArray();
+            _cubeIndexTemplate = idx.ToArray();
 
             verts.Clear(); idx.Clear();
             const int seg = 14, rings = 9;
@@ -205,14 +217,14 @@ namespace Deadzone2D
             _pixel = new Texture2D(GraphicsDevice, 1, 1);
             _pixel.SetData(new[] { Color.White });
 
-            _floorTex = MakeTexture(128, (x, y) =>
+            _floorTex = MakeTexture(64, (x, y) =>
             {
                 bool grout = x % 32 < 2 || y % 32 < 2;
                 int speck = ((x * 13 + y * 7) % 9);
                 int c = grout ? 52 : 86 + speck * 4;
                 return System.Drawing.Color.FromArgb(c, c + 8, c + 16);
             });
-            _wallTex = MakeTexture(128, (x, y) =>
+            _wallTex = MakeTexture(64, (x, y) =>
             {
                 // Smooth concrete panels with a soft vertical seam and fine grain.
                 bool seam = x % 64 < 2 || y % 64 < 2;
@@ -220,7 +232,7 @@ namespace Deadzone2D
                 int c = seam ? 70 + grain : 104 + grain;
                 return System.Drawing.Color.FromArgb(c, c + 6, c + 14);
             });
-            _crateTex = MakeTexture(64, (x, y) =>
+            _crateTex = MakeTexture(32, (x, y) =>
             {
                 bool edge = x < 2 || y < 2 || x > 61 || y > 61;
                 bool plank = y % 16 < 2;
@@ -229,9 +241,9 @@ namespace Deadzone2D
                 if (nail) return System.Drawing.Color.FromArgb(60, 55, 48);
                 return System.Drawing.Color.FromArgb(c, (int)(c * .74), (int)(c * .46));
             });
-            GraphicsDevice.SamplerStates[0] = SamplerState.LinearWrap;
+            GraphicsDevice.SamplerStates[0] = SamplerState.PointClamp;
 
-            _reticleTex = MakeTexture(32, (x, y) =>
+            _reticleTex = MakeTexture(16, (x, y) =>
             {
                 int cx = 16, cy = 16, d = Math.Abs(x - cx) + Math.Abs(y - cy);
                 bool on = (Math.Abs(x - cx) <= 1 && (Math.Abs(y - cy) >= 8 && Math.Abs(y - cy) <= 12)) ||
@@ -306,6 +318,33 @@ namespace Deadzone2D
             Add(2, -3, 1.5f, 1.5f, 1.5f, 2); Add(-3, 4, 1.5f, 1.5f, 1.5f, 2);
             // Centre spawn is deliberately kept clear.
             Add(14, -3, 1.5f, 1.5f, 1.5f, 2); Add(-14, -4, 1.5f, 1.5f, 1.5f, 2);
+        }
+
+        private void BuildStaticMeshes()
+        {
+            // Merge every static box into two buffers so the arena costs 2 draw calls.
+            var wallVerts = new List<VertexPositionNormalTexture>();
+            var wallIdx = new List<int>();
+            var woodVerts = new List<VertexPositionNormalTexture>();
+            var woodIdx = new List<int>();
+            var cubeVerts = _cubeTemplate;
+
+            foreach (var b in _solids)
+            {
+                var verts = b.Surface == 1 ? wallVerts : woodVerts;
+                var idx = b.Surface == 1 ? wallIdx : woodIdx;
+                int start = verts.Count;
+                foreach (var v in cubeVerts)
+                {
+                    var p = v.Position;
+                    verts.Add(new VertexPositionNormalTexture(
+                        new Vector3(p.X * b.S.X + b.C.X, p.Y * b.S.Y + b.C.Y, p.Z * b.S.Z + b.C.Z),
+                        v.Normal, v.TextureCoordinate * new Vector2(b.S.X, b.S.Z)));
+                }
+                foreach (var i in _cubeIndexTemplate) idx.Add(start + i);
+            }
+            if (wallVerts.Count > 0) SetMesh(ref _staticWalls, ref _staticWallsIdx, wallVerts, wallIdx, out _staticWallsTris);
+            if (woodVerts.Count > 0) SetMesh(ref _staticWood, ref _staticWoodIdx, woodVerts, woodIdx, out _staticWoodTris);
         }
 
         // ---------- helpers ----------
@@ -398,13 +437,20 @@ namespace Deadzone2D
             {
                 _mouseLocked = !_mouseLocked;
                 IsMouseVisible = !_mouseLocked;
-                if (_mouseLocked) Mouse.SetPosition(cx, cy);
+                if (_mouseLocked) { Mouse.SetPosition(cx, cy); _skipMouse = true; }
             }
             if (_mouseLocked)
             {
-                float mx = ms.X - cx, my = ms.Y - cy;
-                _yaw -= mx * .0032f;
-                _pitch = MathHelper.Clamp(_pitch - my * .0032f, -1.15f, 1.15f);
+                if (_skipMouse) _skipMouse = false;
+                else
+                {
+                    float mx = ms.X - cx, my = ms.Y - cy;
+                    if (Math.Abs(mx) < 200 && Math.Abs(my) < 200)
+                    {
+                        _yaw -= mx * .0032f;
+                        _pitch = MathHelper.Clamp(_pitch - my * .0032f, -.9f, .9f);
+                    }
+                }
                 Mouse.SetPosition(cx, cy);
             }
 
@@ -478,7 +524,7 @@ namespace Deadzone2D
             UpdateParticles(dt);
 
             _spawnT -= dt;
-            if (_training && _spawnT <= 0) { _spawnT = 1.25f; if (_enemies.Count < 8) SpawnEnemy(); }
+            if (_training && _spawnT <= 0) { _spawnT = 1.25f; if (_enemies.Count < 4) SpawnEnemy(); }
             if (!_training && _enemies.Count > 0) _enemies.Clear();
 
             _view = Matrix.CreateLookAt(EyePos, EyePos + Forward, Vector3.Up);
@@ -528,6 +574,7 @@ namespace Deadzone2D
 
         private void Sparks(Vector3 p, Color c, int n)
         {
+            if (_particles.Count > 16) return;
             for (int i = 0; i < n; i++)
                 _particles.Add(new Particle
                 {
@@ -624,25 +671,36 @@ namespace Deadzone2D
         private void DrawBox(Vector3 c, Vector3 s, Texture2D tex, Color tint, float rot = 0)
             => DrawMesh(_cube, _cubeIdx, _cubeTris,
                 Matrix.CreateRotationY(rot) * Matrix.CreateScale(s) * Matrix.CreateTranslation(c), tex, tint);
+        private void DrawObj(ObjMesh mesh, Matrix world, Texture2D? tex, Color tint)
+        {
+            if (mesh == null) return;
+            _effect.World = world;
+            _effect.Texture = tex;
+            _effect.TextureEnabled = tex != null;
+            _effect.DiffuseColor = tint.ToVector3();
+            foreach (var pass in _effect.CurrentTechnique.Passes)
+            {
+                pass.Apply();
+                GraphicsDevice.SetVertexBuffer(mesh.Vertices);
+                GraphicsDevice.Indices = mesh.Indices;
+                GraphicsDevice.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, 0, mesh.TriangleCount);
+            }
+        }
         private void DrawSphere(Vector3 c, float scale, Color tint)
             => DrawMesh(_sphere, _sphereIdx, _sphereTris,
                 Matrix.CreateScale(scale) * Matrix.CreateTranslation(c), null, tint);
 
         private void DrawPerson(Vector3 p, float rot, Color body, Color accent, float walk)
         {
+            if (_characterModel == null) return;
+            float sw = (float)Math.Sin(walk) * .08f;
+            var world = Matrix.CreateRotationZ(sw) * Matrix.CreateRotationY(rot) * Matrix.CreateTranslation(p);
+            DrawObj(_characterModel, world, _wallTex, body);
+            // Accent shoulder strip keeps teams readable at distance.
             var yaw = Matrix.CreateRotationY(rot);
-            Vector3 L(float x, float y, float z) => Vector3.Transform(new Vector3(x, y, z), yaw) + p;
-            float sw = (float)Math.Sin(walk) * .5f;
-            DrawBox(L(0, 1.45f, 0), new Vector3(.8f, 1f, .5f), _wallTex, body, rot);
-            DrawBox(L(0, 1.55f, 0), new Vector3(.82f, .12f, .52f), _wallTex, accent, rot);
-            DrawSphere(L(0, 2.2f, 0), .62f, new Color(216, 184, 154));
-            DrawBox(L(-.24f, .7f, sw * .3f), new Vector3(.26f, .95f, .26f), _wallTex, new Color(42, 53, 64), rot + sw);
-            DrawBox(L(.24f, .7f, -sw * .3f), new Vector3(.26f, .95f, .26f), _wallTex, new Color(42, 53, 64), rot - sw);
-            DrawBox(L(-.55f, 1.8f, -sw * .2f), new Vector3(.22f, .85f, .22f), _wallTex, body, rot - sw * .6f);
-            DrawBox(L(.55f, 1.8f, sw * .2f), new Vector3(.22f, .85f, .22f), _wallTex, body, rot + sw * .6f);
-            DrawBox(L(.7f, 1.55f, .55f), new Vector3(.28f, .28f, 1.5f), _wallTex, accent, rot);
+            Vector3 shoulder = Vector3.Transform(new Vector3(0, 1.5f, .24f), yaw) + p;
+            DrawBox(shoulder, new Vector3(.72f, .08f, .06f), _wallTex, accent, rot);
         }
-
         private void RefreshHud(bool force = false)
         {
             string s = $"HP {_hp:0}     AMMO {_mag} / {_reserve}     KILLS {_kills}     WASD MOVE   SHIFT SPRINT   RMB AIM   R RELOAD   ALT UNLOCK   ESC EXIT";
@@ -703,6 +761,20 @@ namespace Deadzone2D
             // Procedural meshes have mixed winding; drawing both faces keeps models solid.
             GraphicsDevice.RasterizerState = RasterizerState.CullNone;
             _batch = new SpriteBatch(GraphicsDevice);
+            try
+            {
+                string baseDir = System.AppContext.BaseDirectory;
+                _gunModels = _weapons.Select(w => ObjMesh.Load(GraphicsDevice,
+                    System.IO.Path.Combine(baseDir, "Assets", "Guns", "Models", w.Model), 1.8f)).ToArray();
+                _characterModel = ObjMesh.Load(GraphicsDevice,
+                    System.IO.Path.Combine(baseDir, "Assets", "Models", "character.obj"));
+            }
+            catch (System.Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("OBJ load failed: " + ex.Message);
+                _gunModels = System.Array.Empty<ObjMesh>();
+                _characterModel = null;
+            }
             _effect = new BasicEffect(GraphicsDevice)
             {
                 LightingEnabled = true,
@@ -719,7 +791,7 @@ namespace Deadzone2D
             _effect.DirectionalLight0.Enabled = true;
             _effect.DirectionalLight0.Direction = new Vector3(-.4f, -1f, -.3f);
             _effect.DirectionalLight0.DiffuseColor = new Vector3(1f, 1f, 1f);
-            _effect.DirectionalLight1.Enabled = true;
+            _effect.DirectionalLight1.Enabled = false;
             _effect.DirectionalLight1.Direction = new Vector3(.6f, -.7f, .5f);
             _effect.DirectionalLight1.DiffuseColor = new Vector3(.55f, .6f, .72f);
             base.LoadContent();
@@ -735,10 +807,11 @@ namespace Deadzone2D
             DrawMesh(_plane, _planeIdx, _planeTris,
                 Matrix.CreateScale(80, 1, 80) * Matrix.CreateTranslation(0, 0, 0), _floorTex, Color.White);
 
-            // Level geometry
-            foreach (var b in _solids)
-                DrawBox(b.C, b.S, b.Surface == 2 ? _crateTex :
-                        b.Surface == 3 ? _crateTex : _wallTex, Color.White);
+            // Level geometry — two merged meshes instead of one draw per box.
+            if (_staticWalls != null)
+                DrawMesh(_staticWalls, _staticWallsIdx, _staticWallsTris, Matrix.Identity, _wallTex, Color.White);
+            if (_staticWood != null)
+                DrawMesh(_staticWood, _staticWoodIdx, _staticWoodTris, Matrix.Identity, _crateTex, Color.White);
 
             // Fighters and remotes
             foreach (var e in _enemies)
@@ -759,6 +832,10 @@ namespace Deadzone2D
         private void DrawViewmodel()
         {
             GraphicsDevice.Clear(ClearOptions.DepthBuffer, Color.Black, 1f, 0);
+            var savedDepth = GraphicsDevice.DepthStencilState;
+            GraphicsDevice.DepthStencilState = DepthStencilState.None;
+            var savedLight = _effect.LightingEnabled;
+            _effect.LightingEnabled = false;
             var eye = EyePos;
             var look = eye + Forward;
             var vmView = Matrix.Identity;
@@ -774,36 +851,11 @@ namespace Deadzone2D
             var world = Matrix.CreateFromYawPitchRoll(rotY.Y, rotY.X, rotY.Z) *
                         Matrix.CreateTranslation(basePos);
             var weapon = _weapons[_weaponIndex];
-            float len = weapon.Kind switch
+            if (_weaponIndex < _gunModels.Length && _gunModels[_weaponIndex] != null)
             {
-                "pistol" => .12f, "smg" => .20f, "rifle" => .28f,
-                "sniper" => .38f, "uzi" => .15f, _ => .18f
-            };
-            float wide = weapon.Kind == "rifle" || weapon.Kind == "sniper" ? .042f : .036f;
-            var metal = new Color(128, 136, 150);
-            var dark = new Color(78, 86, 100);
-
-            // Receiver / barrel
-            DrawMesh(_cube, _cubeIdx, _cubeTris, world * Matrix.CreateScale(wide, .045f, len) * Matrix.CreateTranslation(0, 0, -len * .25f), _wallTex, metal);
-            // Handguard on the front half
-            DrawMesh(_cube, _cubeIdx, _cubeTris, world * Matrix.CreateScale(wide * .8f, .038f, len * .35f) * Matrix.CreateTranslation(0, -.01f, -len * .62f), _crateTex, dark);
-            // Grip
-            DrawMesh(_cube, _cubeIdx, _cubeTris, world * Matrix.CreateScale(.026f, .06f, .045f) * Matrix.CreateTranslation(0, -.055f, -len * .12f), _wallTex, dark);
-            // Magazine (longer for SMG / rifle / UZI)
-            float magH = weapon.Kind == "pistol" ? .035f : .075f;
-            DrawMesh(_cube, _cubeIdx, _cubeTris, world * Matrix.CreateScale(.028f, magH, .05f) * Matrix.CreateTranslation(0, -.06f - magH * .35f, -len * .32f), _crateTex, new Color(60, 54, 46));
-            // Accent rail
-            DrawMesh(_cube, _cubeIdx, _cubeTris, world * Matrix.CreateScale(.016f, .01f, len * .55f) * Matrix.CreateTranslation(0, .032f, -len * .3f), _wallTex, weapon.Color);
-            if (weapon.Kind == "sniper")
-            {
-                DrawMesh(_cube, _cubeIdx, _cubeTris, world * Matrix.CreateScale(.026f, .026f, .12f) * Matrix.CreateTranslation(0, .06f, -len * .35f), _wallTex, dark);
-                DrawSphere(new Vector3(.0f, .06f, -1.5f), .02f, new Color(150, 235, 255));
+                var vmWorld = Matrix.CreateTranslation(.25f, -.30f, -1.2f);
+                DrawObj(_gunModels[_weaponIndex], vmWorld, null, new Color(215, 222, 235));
             }
-            if (weapon.Kind == "pistol" || weapon.Kind == "uzi")
-                DrawMesh(_cube, _cubeIdx, _cubeTris, world * Matrix.CreateScale(.02f, .03f, .08f) * Matrix.CreateTranslation(.03f, -.08f, -len * .2f), _wallTex, dark);
-
-
-
             if (_reloadT > 0)
             {
                 float t = 1f - _reloadT / 1.35f;
@@ -814,6 +866,8 @@ namespace Deadzone2D
             if (_muzzleFlash > 0)
                 DrawSphere(new Vector3(0, .02f, -1.6f), .16f, new Color(255, 220, 120));
 
+            _effect.LightingEnabled = savedLight;
+            GraphicsDevice.DepthStencilState = savedDepth;
             _effect.FogEnabled = true;
         }
 
@@ -904,7 +958,7 @@ namespace Deadzone2D
             }
 
             // Minimap
-            var mm = new XnaRectangle(20, 470, 190, 150);
+            var mm = new XnaRectangle(20, H - 230, 190, 140);
             _batch.Draw(_pixel, mm, new Color(9, 15, 22, 205));
             _batch.Draw(_pixel, new XnaRectangle(mm.X, mm.Y, mm.Width, 2), new Color(77, 201, 240));
             _batch.Draw(TextTex("MAP  /  TRAINING ZONE", 12, new Color(136, 151, 159)), new Vector2(mm.X + 8, mm.Y + 6), Color.White);

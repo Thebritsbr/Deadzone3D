@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -9,8 +10,12 @@ namespace Deadzone3D
 
         Text _hp, _ammo, _kills, _feed, _mode;
         Image _hit;
-        GameObject _loadout;
-        float _feedT, _hitT;
+        GameObject _loadout, _loading;
+        Image _loadBar, _minimapPlayer;
+        Text _pcLabel, _mobileLabel;
+        readonly List<Image> _mapDots = new();
+        float _feedT, _hitT, _loadT = 1.8f;
+        bool _pc = true, _mobile = true;
 
         void Awake() { Instance = this; }
 
@@ -61,6 +66,60 @@ namespace Deadzone3D
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1280, 720);
             var root = canvasGo.transform;
+
+            // Loading screen
+            _loading = new GameObject("loading", typeof(RectTransform), typeof(Image));
+            _loading.transform.SetParent(root, false);
+            var lr = _loading.GetComponent<RectTransform>();
+            lr.anchorMin = Vector2.zero; lr.anchorMax = Vector2.one; lr.offsetMin = lr.offsetMax = Vector2.zero;
+            _loading.GetComponent<Image>().color = new Color(.035f, .06f, .09f, 1f);
+            Label(_loading.transform, "title", "DEADZONE3D", 54, new Color(.93f, .91f, .88f),
+                new Vector2(.5f, .5f), new Vector2(0, 60), new Vector2(700, 80));
+            Label(_loading.transform, "sub", "LOADING ARENA", 16, new Color(1f, .27f, .33f),
+                new Vector2(.5f, .5f), new Vector2(0, 0), new Vector2(400, 30));
+            var barBg = new GameObject("barBg", typeof(RectTransform), typeof(Image));
+            barBg.transform.SetParent(_loading.transform, false);
+            var bgr = barBg.GetComponent<RectTransform>();
+            bgr.anchorMin = bgr.anchorMax = new Vector2(.5f, .5f);
+            bgr.anchoredPosition = new Vector2(0, -40); bgr.sizeDelta = new Vector2(400, 8);
+            barBg.GetComponent<Image>().color = new Color(.2f, .25f, .3f);
+            var bar = new GameObject("bar", typeof(RectTransform), typeof(Image));
+            bar.transform.SetParent(barBg.transform, false);
+            var br = bar.GetComponent<RectTransform>();
+            br.anchorMin = new Vector2(0, 0); br.anchorMax = new Vector2(0, 1);
+            br.pivot = new Vector2(0, .5f); br.offsetMin = new Vector2(0, 0); br.offsetMax = new Vector2(0, 0);
+            _loadBar = bar.GetComponent<Image>();
+            _loadBar.color = new Color(1f, .27f, .33f);
+
+            // Platform toggles (both may be selected)
+            _pcLabel = Button(root, "btnPc", "PC: ON", new Vector2(-20, -196), new Vector2(170, 30), TogglePc).GetComponentInChildren<Text>();
+            _mobileLabel = Button(root, "btnMobile", "MOBILE: ON", new Vector2(-20, -234), new Vector2(170, 30), ToggleMobile).GetComponentInChildren<Text>();
+
+            // Minimap
+            var mm = new GameObject("minimap", typeof(RectTransform), typeof(Image));
+            mm.transform.SetParent(root, false);
+            var mr = mm.GetComponent<RectTransform>();
+            mr.anchorMin = mr.anchorMax = new Vector2(0, 0);
+            mr.pivot = new Vector2(0, 0); mr.anchoredPosition = new Vector2(20, 90); mr.sizeDelta = new Vector2(180, 140);
+            mm.GetComponent<Image>().color = new Color(.04f, .08f, .12f, .8f);
+            Label(mm.transform, "t", "MAP / TRAINING", 11, new Color(.55f, .62f, .68f),
+                new Vector2(.5f, 1), new Vector2(0, -12), new Vector2(170, 18));
+            var playerDot = new GameObject("me", typeof(RectTransform), typeof(Image));
+            playerDot.transform.SetParent(mm.transform, false);
+            var pr = playerDot.GetComponent<RectTransform>();
+            pr.anchorMin = pr.anchorMax = new Vector2(0, 0); pr.sizeDelta = new Vector2(7, 7);
+            _minimapPlayer = playerDot.GetComponent<Image>();
+            _minimapPlayer.color = new Color(.3f, .79f, .94f);
+            for (int i = 0; i < 8; i++)
+            {
+                var d = new GameObject("bot" + i, typeof(RectTransform), typeof(Image));
+                d.transform.SetParent(mm.transform, false);
+                var dr = d.GetComponent<RectTransform>();
+                dr.anchorMin = dr.anchorMax = new Vector2(0, 0); dr.sizeDelta = new Vector2(5, 5);
+                var img = d.GetComponent<Image>(); img.color = new Color(1f, .27f, .33f);
+                img.enabled = false;
+                _mapDots.Add(img);
+            }
 
             _hp = Label(root, "hp", "HP 100", 20, Color.white, new Vector2(0, 0), new Vector2(130, 40), new Vector2(240, 40));
             _ammo = Label(root, "ammo", "12 / 60", 22, Color.white, new Vector2(1, 0), new Vector2(-130, 40), new Vector2(220, 40));
@@ -117,6 +176,9 @@ namespace Deadzone3D
             go.SetActive(false);
             _loadout = go;
         }
+
+        void TogglePc() { _pc = !_pc; if (_pcLabel) _pcLabel.text = _pc ? "PC: ON" : "PC: OFF"; }
+        void ToggleMobile() { _mobile = !_mobile; if (_mobileLabel) _mobileLabel.text = _mobile ? "MOBILE: ON" : "MOBILE: OFF"; }
 
         public void OpenLoadout() { if (_loadout) _loadout.SetActive(true); }
         public void CloseLoadout() { if (_loadout) _loadout.SetActive(false); }
