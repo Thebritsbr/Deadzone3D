@@ -20,7 +20,7 @@ function savePrefs() {
     equipped: S.equipped, skins: S.skins, ownedSkins: S.ownedSkins,
     ownedItems: S.ownedItems, icon: S.icon, banner: S.banner,
     ownedIcons: S.ownedIcons, ownedBanners: S.ownedBanners,
-    language: S.language, fps: S.fps, perf: S.perf, platform: S.platform
+    language: S.language, fps: S.fps, perf: S.perf, platforms: [...S.platforms]
   };
   try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch {}
 }
@@ -28,7 +28,7 @@ function savePrefs() {
 const prefs = loadPrefs();
 const S = {
   token: '', profile: null, online: false, socket: null, server: '', version: '',
-  platform: prefs.platform || 'computer', squad: 1, mapIndex: 0, queueing: false, match: null,
+  platforms: new Set(prefs.platforms || ['computer', 'mobile']), squad: 1, mapIndex: 0, queueing: false, match: null,
   page: 'play', chatScope: 'all', vaultTab: 'Profile', annCat: 'All', cfgSection: 0,
   friends: [], requests: [], chat: [], notifications: [], announcements: [...SEED_ANNOUNCEMENTS],
   equipped: prefs.equipped || 'glock',
@@ -55,6 +55,9 @@ async function api(p, body) {
 (async () => {
   S.server = await ipcRenderer.invoke('server-url');
   S.version = await ipcRenderer.invoke('app-version');
+  $('loginVersion').textContent = 'v' + S.version;
+  $('winMin').addEventListener('click', () => ipcRenderer.invoke('win-min'));
+  $('winClose').addEventListener('click', () => ipcRenderer.invoke('win-close'));
   const start = performance.now();
   const t = setInterval(() => {
     const p = Math.min(1, (performance.now() - start) / 1000);
@@ -111,7 +114,10 @@ function connect() {
     let m; try { m = JSON.parse(ev.data); } catch { return; }
     if (m.type === 'welcome') { S.friends = m.friends || []; S.requests = m.requests || []; S.chat = m.chat || []; renderFriends(); renderChat(); }
     if (m.type === 'queue') toast('queueStatus', m.count + ' player(s) searching...');
-    if (m.type === 'match:start') { S.queueing = false; S.match = m.match; toast('queueStatus', 'Match found!'); startMatch(true); }
+    if (m.type === 'match:start') {
+      if (S.match) return; // with both platforms selected we may be in two queues
+      S.queueing = false; S.match = m.match; toast('queueStatus', 'Match found!'); startMatch(true);
+    }
     if (m.type === 'chat') { S.chat.push(m); renderChat(); }
     if (m.type === 'friend:request') { S.requests.push(m.from || m); renderFriends(); pushNotify('Friend request from ' + (m.nick || 'player')); }
     if (m.type === 'friend:list') { S.friends = m.friends || []; renderFriends(); }
@@ -134,10 +140,20 @@ document.querySelectorAll('.nav-item').forEach(b => b.addEventListener('click', 
 function goPage(name) {
   const b = document.querySelector(`.nav-item[data-page="${name}"]`); if (b) b.click();
 }
-document.querySelectorAll('[data-platform]').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('[data-platform]').forEach(x => x.classList.remove('active'));
-  b.classList.add('active'); S.platform = b.dataset.platform; savePrefs();
-}));
+function platformBoxes() {
+  const boxes = document.querySelectorAll('[data-platform]');
+  boxes.forEach(b => { b.checked = S.platforms.has(b.dataset.platform); });
+}
+function syncPlatforms() {
+  const boxes = [...document.querySelectorAll('[data-platform]')];
+  const next = new Set(boxes.filter(b => b.checked).map(b => b.dataset.platform));
+  if (!next.size) { const first = boxes[0]; if (first) { first.checked = true; next.add(first.dataset.platform); } }
+  S.platforms = next; savePrefs();
+}
+document.addEventListener('change', e => {
+  const b = e.target;
+  if (b.matches && b.matches('[data-platform]')) syncPlatforms();
+});
 document.querySelectorAll('[data-squad]').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('[data-squad]').forEach(x => x.classList.remove('active'));
   b.classList.add('active'); S.squad = +b.dataset.squad;
@@ -147,9 +163,10 @@ $('mapNext').addEventListener('click', () => { S.mapIndex = (S.mapIndex + 1) % M
 $('btnGroup').addEventListener('click', () => toast('queueStatus', 'Group created. Invite friends from the FRIENDS page.'));
 $('btnFind').addEventListener('click', () => {
   if (!S.online) return toast('queueStatus', 'Go online with Google to find a match.');
-  if (S.queueing) { S.queueing = false; send('queue:leave', {}); $('btnFind').textContent = 'FIND MATCH'; toast('queueStatus', 'Search cancelled.'); return; }
-  S.queueing = true; $('btnFind').textContent = 'CANCEL SEARCH'; toast('queueStatus', 'Searching...');
-  send('queue:join', { mode: S.platform, teamSize: S.squad, gameMode: MAPS[S.mapIndex].id });
+  if (S.queueing) { S.queueing = false; for (const p of S.platforms) send('queue:leave', { mode: p }); $('btnFind').textContent = 'FIND MATCH'; toast('queueStatus', 'Search cancelled.'); return; }
+  S.queueing = true; $('btnFind').textContent = 'CANCEL SEARCH';
+  toast('queueStatus', 'Searching in ' + [...S.platforms].join(' + ') + '...');
+  for (const p of S.platforms) send('queue:join', { mode: p, teamSize: S.squad, gameMode: MAPS[S.mapIndex].id });
 });
 
 // ---------- renderers ----------
@@ -159,7 +176,7 @@ function renderPage(p) {
      ranks: renderRanks, settings: renderSettings, admin: renderAdmin })[p]?.();
 }
 function renderAll() {
-  refreshTop(); renderPlay(); renderWeapons(); renderSkins(); renderAnnouncements();
+  refreshTop(); platformBoxes(); renderPlay(); renderWeapons(); renderSkins(); renderAnnouncements();
   renderVault(); renderShop(); renderFriends(); renderNotifications(); renderRanks();
   renderSettings(); renderProfile(); renderRank(); renderChat();
   $('pUserId').textContent = S.profile?.id || '—';
@@ -253,7 +270,7 @@ function renderSettings() {
     <div class="row"><span class="key">SERVER</span><span class="value">${esc(S.server)}</span></div>
     <div class="row"><span class="key">FPS</span><span class="value">${S.fps ? 'ON' : 'OFF'}</span></div>
     <div class="row"><span class="key">PERFORMANCE MODE</span><span class="value">${S.perf ? 'ON' : 'OFF'}</span></div>
-    <div class="row"><span class="key">PLAY WITH</span><span class="value">${S.platform === 'mobile' ? 'MOBILE' : 'COMPUTER'}</span></div>
+    <div class="row"><span class="key">PLAY WITH</span><span class="value"><label class="chip check"><input type="checkbox" data-platform="computer" ${S.platforms.has('computer') ? 'checked' : ''}> COMPUTER</label> <label class="chip check"><input type="checkbox" data-platform="mobile" ${S.platforms.has('mobile') ? 'checked' : ''}> MOBILE</label></span></div>
     <button class="chip" id="btnLang">LANGUAGE: ${S.language}</button><button class="chip" id="btnFps">FPS TOGGLE</button><button class="chip" id="btnPerf">PERFORMANCE MODE</button>`;
 }
 function renderAdmin() {
@@ -427,7 +444,10 @@ $('btnAdminCmd').addEventListener('click', () => {
   $('adminCmd').value = '';
 });
 document.addEventListener('keydown', e => {
-  if (e.ctrlKey && e.shiftKey && e.code === 'KeyP') { e.preventDefault(); goPage('admin'); }
+  if (e.ctrlKey && e.shiftKey && (e.code === 'KeyP' || (e.key || '').toLowerCase() === 'p')) {
+    e.preventDefault(); e.stopPropagation();
+    if (S.adminAuthed) goPage('admin'); else { goPage('admin'); toast('adminStatus', 'Acesso administrativo restrito.'); }
+  }
   if (e.code === 'KeyT' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && !$('hud').classList.contains('hidden')) show('modalChat');
 });
 
@@ -445,7 +465,7 @@ function startMatch(online) {
       refreshTop();
     }
   });
-  $('hudMode').textContent = (S.platform === 'mobile' ? 'MOBILE' : 'PC') + ' · ' + MAPS[S.mapIndex].name;
+  $('hudMode').textContent = [...S.platforms].map(p => p === 'mobile' ? 'MOBILE' : 'PC').join('+') + ' · ' + MAPS[S.mapIndex].name;
   if (online) {
     clearInterval(stateTimer);
     stateTimer = setInterval(() => { if (window.DZ3D && S.match) send('match:state', window.DZ3D.state()); }, 100);

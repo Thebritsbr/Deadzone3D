@@ -29227,7 +29227,7 @@ void main() {
       language: S.language,
       fps: S.fps,
       perf: S.perf,
-      platform: S.platform
+      platforms: [...S.platforms]
     };
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify(p));
@@ -29242,7 +29242,7 @@ void main() {
     socket: null,
     server: "",
     version: "",
-    platform: prefs.platform || "computer",
+    platforms: new Set(prefs.platforms || ["computer", "mobile"]),
     squad: 1,
     mapIndex: 0,
     queueing: false,
@@ -29297,6 +29297,9 @@ void main() {
   (async () => {
     S.server = await ipcRenderer.invoke("server-url");
     S.version = await ipcRenderer.invoke("app-version");
+    $2("loginVersion").textContent = "v" + S.version;
+    $2("winMin").addEventListener("click", () => ipcRenderer.invoke("win-min"));
+    $2("winClose").addEventListener("click", () => ipcRenderer.invoke("win-close"));
     const start = performance.now();
     const t = setInterval(() => {
       const p = Math.min(1, (performance.now() - start) / 1e3);
@@ -29391,6 +29394,7 @@ void main() {
       }
       if (m.type === "queue") toast("queueStatus", m.count + " player(s) searching...");
       if (m.type === "match:start") {
+        if (S.match) return;
         S.queueing = false;
         S.match = m.match;
         toast("queueStatus", "Match found!");
@@ -29433,12 +29437,29 @@ void main() {
     const b = document.querySelector(`.nav-item[data-page="${name}"]`);
     if (b) b.click();
   }
-  document.querySelectorAll("[data-platform]").forEach((b) => b.addEventListener("click", () => {
-    document.querySelectorAll("[data-platform]").forEach((x) => x.classList.remove("active"));
-    b.classList.add("active");
-    S.platform = b.dataset.platform;
+  function platformBoxes() {
+    const boxes = document.querySelectorAll("[data-platform]");
+    boxes.forEach((b) => {
+      b.checked = S.platforms.has(b.dataset.platform);
+    });
+  }
+  function syncPlatforms() {
+    const boxes = [...document.querySelectorAll("[data-platform]")];
+    const next = new Set(boxes.filter((b) => b.checked).map((b) => b.dataset.platform));
+    if (!next.size) {
+      const first = boxes[0];
+      if (first) {
+        first.checked = true;
+        next.add(first.dataset.platform);
+      }
+    }
+    S.platforms = next;
     savePrefs();
-  }));
+  }
+  document.addEventListener("change", (e) => {
+    const b = e.target;
+    if (b.matches && b.matches("[data-platform]")) syncPlatforms();
+  });
   document.querySelectorAll("[data-squad]").forEach((b) => b.addEventListener("click", () => {
     document.querySelectorAll("[data-squad]").forEach((x) => x.classList.remove("active"));
     b.classList.add("active");
@@ -29457,15 +29478,15 @@ void main() {
     if (!S.online) return toast("queueStatus", "Go online with Google to find a match.");
     if (S.queueing) {
       S.queueing = false;
-      send("queue:leave", {});
+      for (const p of S.platforms) send("queue:leave", { mode: p });
       $2("btnFind").textContent = "FIND MATCH";
       toast("queueStatus", "Search cancelled.");
       return;
     }
     S.queueing = true;
     $2("btnFind").textContent = "CANCEL SEARCH";
-    toast("queueStatus", "Searching...");
-    send("queue:join", { mode: S.platform, teamSize: S.squad, gameMode: MAPS[S.mapIndex].id });
+    toast("queueStatus", "Searching in " + [...S.platforms].join(" + ") + "...");
+    for (const p of S.platforms) send("queue:join", { mode: p, teamSize: S.squad, gameMode: MAPS[S.mapIndex].id });
   });
   function renderPage(p) {
     ({
@@ -29484,6 +29505,7 @@ void main() {
   }
   function renderAll() {
     refreshTop();
+    platformBoxes();
     renderPlay();
     renderWeapons();
     renderSkins();
@@ -29587,7 +29609,7 @@ void main() {
     <div class="row"><span class="key">SERVER</span><span class="value">${esc(S.server)}</span></div>
     <div class="row"><span class="key">FPS</span><span class="value">${S.fps ? "ON" : "OFF"}</span></div>
     <div class="row"><span class="key">PERFORMANCE MODE</span><span class="value">${S.perf ? "ON" : "OFF"}</span></div>
-    <div class="row"><span class="key">PLAY WITH</span><span class="value">${S.platform === "mobile" ? "MOBILE" : "COMPUTER"}</span></div>
+    <div class="row"><span class="key">PLAY WITH</span><span class="value"><label class="chip check"><input type="checkbox" data-platform="computer" ${S.platforms.has("computer") ? "checked" : ""}> COMPUTER</label> <label class="chip check"><input type="checkbox" data-platform="mobile" ${S.platforms.has("mobile") ? "checked" : ""}> MOBILE</label></span></div>
     <button class="chip" id="btnLang">LANGUAGE: ${S.language}</button><button class="chip" id="btnFps">FPS TOGGLE</button><button class="chip" id="btnPerf">PERFORMANCE MODE</button>`;
   }
   function renderAdmin() {
@@ -29888,9 +29910,14 @@ void main() {
     $2("adminCmd").value = "";
   });
   document.addEventListener("keydown", (e) => {
-    if (e.ctrlKey && e.shiftKey && e.code === "KeyP") {
+    if (e.ctrlKey && e.shiftKey && (e.code === "KeyP" || (e.key || "").toLowerCase() === "p")) {
       e.preventDefault();
-      goPage("admin");
+      e.stopPropagation();
+      if (S.adminAuthed) goPage("admin");
+      else {
+        goPage("admin");
+        toast("adminStatus", "Acesso administrativo restrito.");
+      }
     }
     if (e.code === "KeyT" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && !$2("hud").classList.contains("hidden")) show2("modalChat");
   });
@@ -29912,7 +29939,7 @@ void main() {
         refreshTop();
       }
     });
-    $2("hudMode").textContent = (S.platform === "mobile" ? "MOBILE" : "PC") + " \xB7 " + MAPS[S.mapIndex].name;
+    $2("hudMode").textContent = [...S.platforms].map((p) => p === "mobile" ? "MOBILE" : "PC").join("+") + " \xB7 " + MAPS[S.mapIndex].name;
     if (online2) {
       clearInterval(stateTimer);
       stateTimer = setInterval(() => {

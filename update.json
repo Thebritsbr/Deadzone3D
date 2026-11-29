@@ -2,7 +2,7 @@
     "Files":  [
                   "Deadzone3D.exe"
               ],
-    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.2/DeadzoneSetup_v1.2.2.exe",
-    "Version":  "1.2.2",
-    "Notes":  "Fix Google sign-in on PC: ignore favicon requests on the local OAuth callback"
+    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.3/DeadzoneSetup_v1.2.3.exe",
+    "Version":  "1.2.3",
+    "Notes":  "v1.2.3 - 2D-style login UI, PC+Mobile checkboxes, admin Ctrl+Shift+P and app icon"
 }

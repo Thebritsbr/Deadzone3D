@@ -109,6 +109,8 @@ app.whenReady().then(() => {
   ipcMain.handle('server-url', () => serverUrl());
   ipcMain.handle('app-version', () => require('./package.json').version);
   ipcMain.handle('open-external', (_e, url) => shell.openExternal(url));
+  ipcMain.handle('win-min', () => { if (win) win.minimize(); });
+  ipcMain.handle('win-close', () => { if (win) win.close(); });
   createWindow();
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

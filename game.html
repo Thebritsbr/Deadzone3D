@@ -14,16 +14,21 @@
   <div class="loadbar"><i id="loadfill"></i></div><p id="loadtext" class="label">STARTING</p>
 </div>
 
-<div id="login" class="screen hidden">
+<div id="login" class="screen hidden login-screen">
+  <div class="win-bar">
+    <div class="win-brand"><span class="logo-mark tiny">D</span><span>DEADZONE3D</span></div>
+    <div class="win-actions"><button id="winMin" title="Minimize">−</button><button id="winClose" title="Close">×</button></div>
+  </div>
   <div class="login-card">
     <div class="logo-mark small">D</div>
     <h1>DEADZONE<span>3D</span></h1>
-    <p class="tagline">Top-down 3D shooter · Lume Studio INC</p>
+    <p class="tagline">Choose how you want to play.</p>
     <button class="cta" id="btnGoogle">SIGN IN WITH GOOGLE</button>
     <button class="cta ghost" id="btnGuest">CONTINUE AS GUEST</button>
     <p id="loginStatus" class="status"></p>
     <p class="hint">No local accounts. Google keeps your profile; Guest is temporary.</p>
   </div>
+  <div class="login-version" id="loginVersion">v1.2.3</div>
 </div>
 
 <div id="lobby" class="screen hidden lobby">
@@ -62,7 +67,7 @@
         <h3>MAP / MODE</h3>
         <div class="row"><button class="chip" id="mapPrev">◀</button><b id="mapName">DEAL DUO</b><button class="chip" id="mapNext">▶</button><span id="mapInfo" class="label"></span></div>
         <h3>PLATFORM</h3>
-        <div class="row"><button class="chip active" data-platform="computer">PLAY WITH COMPUTER</button><button class="chip" data-platform="mobile">PLAY WITH MOBILE</button></div>
+        <div class="row"><label class="chip check"><input type="checkbox" data-platform="computer" checked> PLAY WITH COMPUTER</label><label class="chip check"><input type="checkbox" data-platform="mobile" checked> PLAY WITH MOBILE</label></div>
         <h3>SQUAD</h3>
         <div class="row" id="squadRow"><button class="chip active" data-squad="1">SOLO</button><button class="chip" data-squad="2">DUO</button><button class="chip" data-squad="3">TRIO</button><button class="chip" data-squad="4">SQUAD</button></div>
         <h3>MATCH</h3>
@@ -107,7 +112,7 @@
       <div id="cfgContent" class="card wide"></div>
     </section>
     <section class="page hidden" id="page-admin">
-      <h2>ADMIN CONSOLE</h2>
+      <h2>ADMIN CONSOLE <small class="label">CTRL + SHIFT + P</small></h2>
       <div id="adminLogin" class="card wide"><h3>ACESSO RESTRITO</h3><div class="row"><input id="adminUser" placeholder="ADMIN USER"><input id="adminPass" type="password" placeholder="ADMIN PASSWORD"></div><button class="cta small" id="btnAdminAuth">AUTENTICAR</button><p id="adminStatus" class="status"></p></div>
       <div id="adminPanel" class="hidden">
         <div class="row"><button class="chip" data-admin="give">GIVE</button><button class="chip" data-admin="notify">NOTIFY</button><button class="chip" data-admin="announce">ANNOUNCE</button><button class="chip" data-admin="gmail">ADMIN GMAIL</button></div>

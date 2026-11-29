@@ -24,7 +24,15 @@ button { font-family:inherit }
 .cta.small { padding:9px 18px; font-size:11px; letter-spacing:2px }
 .link { background:none; border:0; color:#8b979f; letter-spacing:2px; cursor:pointer; font-size:12px }
 .link:hover { color:#ece8e1 }
-.login-card { display:flex; flex-direction:column; align-items:center; gap:14px; width:420px }
+.login-screen { background:linear-gradient(125deg,#0b131c 0%,#111a24 38%,#1c121b 72%,#0b1119 100%) }
+.login-screen::before { content:''; position:absolute; inset:-20%; background:linear-gradient(115deg,transparent 42%,rgba(255,70,85,.07) 46%,rgba(255,70,85,.02) 56%,transparent 62%); pointer-events:none }
+.win-bar { position:absolute; top:0; left:0; right:0; height:56px; display:flex; align-items:center; justify-content:space-between; padding:0 0 0 0; border-bottom:1px solid rgba(255,255,255,.06); background:rgba(7,12,18,.92); z-index:2 }
+.win-brand { display:flex; align-items:center; gap:14px; font-weight:800; letter-spacing:4px; font-size:17px }
+.win-brand .logo-mark.tiny { width:36px; height:36px; font-size:20px }
+.win-actions button { background:none; border:0; color:#8b979f; font-size:20px; width:52px; height:56px; cursor:pointer }
+.win-actions button:hover { background:#ff4655; color:#0f1923 }
+.login-version { position:absolute; left:22px; bottom:18px; color:#8b979f; font-size:11px; letter-spacing:2px }
+.login-card { display:flex; flex-direction:column; align-items:center; gap:16px; width:420px; z-index:1 }
 input { background:#0b141d; border:1px solid #30404e; color:#ece8e1; padding:10px 12px; outline:none; font-size:13px; width:100% }
 input:focus { border-color:#ff4655 }
 
@@ -49,6 +57,9 @@ input:focus { border-color:#ff4655 }
 .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:8px 0 }
 .chip { background:#18232f; border:1px solid #30404e; color:#8b979f; padding:9px 16px; letter-spacing:1px; font-size:11px; cursor:pointer }
 .chip.active { background:#ff4655; color:#0f1923; border-color:#ff4655; font-weight:800 }
+.chip.check { display:inline-flex; align-items:center; gap:8px; cursor:pointer }
+.chip.check input { width:14px; height:14px; accent-color:#ff4655; cursor:pointer }
+.chip.check:has(input:checked) { background:#ff4655; color:#0f1923; border-color:#ff4655; font-weight:800 }
 .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px }
 .tile { background:#121d28; border:1px solid #1d2b36; padding:16px; cursor:pointer }
 .tile:hover { border-color:#ff4655 }
