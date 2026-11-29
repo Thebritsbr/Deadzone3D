@@ -76,3 +76,36 @@ export function createWeaponModel(kind = 'pistol', skin = 'default') {
 }
 
 export function skinList() { return Object.keys(SKINS); }
+
+// Humanoid character with animated limbs. Returns { group, leftLeg, rightLeg, leftArm, rightArm, head }.
+export function createCharacter(colors = {}) {
+  const bodyColor = colors.body ?? 0xece8e1;
+  const accent = colors.accent ?? 0xff4655;
+  const skin = colors.skin ?? 0xd8b89a;
+  const g = new THREE.Group();
+  const M = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0.15 });
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.0, 0.5), M(bodyColor));
+  torso.position.y = 1.85; torso.castShadow = true; g.add(torso);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.87, 0.14, 0.52), M(accent));
+  stripe.position.y = 1.95; g.add(stripe);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), M(skin));
+  head.position.y = 2.62; head.castShadow = true; g.add(head);
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), M(bodyColor));
+  helmet.position.y = 2.68; helmet.castShadow = true; g.add(helmet);
+  const mkLimb = (w, h, d, color, x, y) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(x, y, 0);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(color));
+    mesh.position.y = -h / 2; mesh.castShadow = true;
+    pivot.add(mesh); g.add(pivot);
+    return pivot;
+  };
+  const leftArm = mkLimb(0.22, 0.85, 0.22, bodyColor, -0.56, 2.2);
+  const rightArm = mkLimb(0.22, 0.85, 0.22, bodyColor, 0.56, 2.2);
+  const leftLeg = mkLimb(0.26, 0.95, 0.26, 0x2a3540, -0.24, 1.35);
+  const rightLeg = mkLimb(0.26, 0.95, 0.26, 0x2a3540, 0.24, 1.35);
+  const bootsL = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.18, 0.42), M(0x141c24));
+  bootsL.position.set(0, -0.92, 0.08); leftLeg.add(bootsL);
+  const bootsR = bootsL.clone(); rightLeg.add(bootsR);
+  return { group: g, leftLeg, rightLeg, leftArm, rightArm, head };
+}

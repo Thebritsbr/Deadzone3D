@@ -13462,126 +13462,6 @@
       return this;
     }
   };
-  var CapsuleGeometry = class _CapsuleGeometry extends BufferGeometry {
-    /**
-     * Constructs a new capsule geometry.
-     *
-     * @param {number} [radius=1] - Radius of the capsule.
-     * @param {number} [height=1] - Height of the middle section.
-     * @param {number} [capSegments=4] - Number of curve segments used to build each cap.
-     * @param {number} [radialSegments=8] - Number of segmented faces around the circumference of the capsule. Must be an integer >= 3.
-     * @param {number} [heightSegments=1] - Number of rows of faces along the height of the middle section. Must be an integer >= 1.
-     */
-    constructor(radius = 1, height = 1, capSegments = 4, radialSegments = 8, heightSegments = 1) {
-      super();
-      this.type = "CapsuleGeometry";
-      this.parameters = {
-        radius,
-        height,
-        capSegments,
-        radialSegments,
-        heightSegments
-      };
-      height = Math.max(0, height);
-      capSegments = Math.max(1, Math.floor(capSegments));
-      radialSegments = Math.max(3, Math.floor(radialSegments));
-      heightSegments = Math.max(1, Math.floor(heightSegments));
-      const indices = [];
-      const vertices = [];
-      const normals = [];
-      const uvs = [];
-      const halfHeight = height / 2;
-      const capArcLength = Math.PI / 2 * radius;
-      const cylinderPartLength = height;
-      const totalArcLength = 2 * capArcLength + cylinderPartLength;
-      const numVerticalSegments = capSegments * 2 + heightSegments;
-      const verticesPerRow = radialSegments + 1;
-      const normal = new Vector3();
-      const vertex2 = new Vector3();
-      for (let iy = 0; iy <= numVerticalSegments; iy++) {
-        let currentArcLength = 0;
-        let profileY = 0;
-        let profileRadius = 0;
-        let normalYComponent = 0;
-        if (iy <= capSegments) {
-          const segmentProgress = iy / capSegments;
-          const angle = segmentProgress * Math.PI / 2;
-          profileY = -halfHeight - radius * Math.cos(angle);
-          profileRadius = radius * Math.sin(angle);
-          normalYComponent = -radius * Math.cos(angle);
-          currentArcLength = segmentProgress * capArcLength;
-        } else if (iy <= capSegments + heightSegments) {
-          const segmentProgress = (iy - capSegments) / heightSegments;
-          profileY = -halfHeight + segmentProgress * height;
-          profileRadius = radius;
-          normalYComponent = 0;
-          currentArcLength = capArcLength + segmentProgress * cylinderPartLength;
-        } else {
-          const segmentProgress = (iy - capSegments - heightSegments) / capSegments;
-          const angle = segmentProgress * Math.PI / 2;
-          profileY = halfHeight + radius * Math.sin(angle);
-          profileRadius = radius * Math.cos(angle);
-          normalYComponent = radius * Math.sin(angle);
-          currentArcLength = capArcLength + cylinderPartLength + segmentProgress * capArcLength;
-        }
-        const v = Math.max(0, Math.min(1, currentArcLength / totalArcLength));
-        let uOffset = 0;
-        if (iy === 0) {
-          uOffset = 0.5 / radialSegments;
-        } else if (iy === numVerticalSegments) {
-          uOffset = -0.5 / radialSegments;
-        }
-        for (let ix = 0; ix <= radialSegments; ix++) {
-          const u = ix / radialSegments;
-          const theta = u * Math.PI * 2;
-          const sinTheta = Math.sin(theta);
-          const cosTheta = Math.cos(theta);
-          vertex2.x = -profileRadius * cosTheta;
-          vertex2.y = profileY;
-          vertex2.z = profileRadius * sinTheta;
-          vertices.push(vertex2.x, vertex2.y, vertex2.z);
-          normal.set(
-            -profileRadius * cosTheta,
-            normalYComponent,
-            profileRadius * sinTheta
-          );
-          normal.normalize();
-          normals.push(normal.x, normal.y, normal.z);
-          uvs.push(u + uOffset, v);
-        }
-        if (iy > 0) {
-          const prevIndexRow = (iy - 1) * verticesPerRow;
-          for (let ix = 0; ix < radialSegments; ix++) {
-            const i1 = prevIndexRow + ix;
-            const i2 = prevIndexRow + ix + 1;
-            const i3 = iy * verticesPerRow + ix;
-            const i4 = iy * verticesPerRow + ix + 1;
-            indices.push(i1, i2, i3);
-            indices.push(i2, i4, i3);
-          }
-        }
-      }
-      this.setIndex(indices);
-      this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
-      this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
-      this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
-    }
-    copy(source) {
-      super.copy(source);
-      this.parameters = Object.assign({}, source.parameters);
-      return this;
-    }
-    /**
-     * Factory method for creating an instance of this class from the given
-     * JSON object.
-     *
-     * @param {Object} data - A JSON object representing the serialized geometry.
-     * @return {CapsuleGeometry} A new instance.
-     */
-    static fromJSON(data) {
-      return new _CapsuleGeometry(data.radius, data.height, data.capSegments, data.radialSegments, data.heightSegments);
-    }
-  };
   var CylinderGeometry = class _CylinderGeometry extends BufferGeometry {
     /**
      * Constructs a new cylinder geometry.
@@ -28693,6 +28573,48 @@ void main() {
     }
     return g;
   }
+  function createCharacter(colors = {}) {
+    const bodyColor = colors.body ?? 15526113;
+    const accent = colors.accent ?? 16729685;
+    const skin = colors.skin ?? 14203034;
+    const g = new Group();
+    const M = (c) => new MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0.15 });
+    const torso = new Mesh(new BoxGeometry(0.85, 1, 0.5), M(bodyColor));
+    torso.position.y = 1.85;
+    torso.castShadow = true;
+    g.add(torso);
+    const stripe = new Mesh(new BoxGeometry(0.87, 0.14, 0.52), M(accent));
+    stripe.position.y = 1.95;
+    g.add(stripe);
+    const head = new Mesh(new SphereGeometry(0.32, 12, 10), M(skin));
+    head.position.y = 2.62;
+    head.castShadow = true;
+    g.add(head);
+    const helmet = new Mesh(new SphereGeometry(0.35, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), M(bodyColor));
+    helmet.position.y = 2.68;
+    helmet.castShadow = true;
+    g.add(helmet);
+    const mkLimb = (w, h, d, color, x, y) => {
+      const pivot = new Group();
+      pivot.position.set(x, y, 0);
+      const mesh = new Mesh(new BoxGeometry(w, h, d), M(color));
+      mesh.position.y = -h / 2;
+      mesh.castShadow = true;
+      pivot.add(mesh);
+      g.add(pivot);
+      return pivot;
+    };
+    const leftArm = mkLimb(0.22, 0.85, 0.22, bodyColor, -0.56, 2.2);
+    const rightArm = mkLimb(0.22, 0.85, 0.22, bodyColor, 0.56, 2.2);
+    const leftLeg = mkLimb(0.26, 0.95, 0.26, 2766144, -0.24, 1.35);
+    const rightLeg = mkLimb(0.26, 0.95, 0.26, 2766144, 0.24, 1.35);
+    const bootsL = new Mesh(new BoxGeometry(0.3, 0.18, 0.42), M(1317924));
+    bootsL.position.set(0, -0.92, 0.08);
+    leftLeg.add(bootsL);
+    const bootsR = bootsL.clone();
+    rightLeg.add(bootsR);
+    return { group: g, leftLeg, rightLeg, leftArm, rightArm, head };
+  }
 
   // src/game.js
   var $ = (id) => document.getElementById(id);
@@ -28750,6 +28672,9 @@ void main() {
   addWall(0, 24, 50, 2);
   addWall(-24, 0, 2, 50);
   addWall(24, 0, 2, 50);
+  var bldMat = new MeshStandardMaterial({ color: 2766658, roughness: 0.9 });
+  var carMat = new MeshStandardMaterial({ color: 5908272, roughness: 0.6, metalness: 0.3 });
+  var crateMat = new MeshStandardMaterial({ color: 7033652, roughness: 0.85 });
   [[-12, -10, 6, 2], [10, -12, 2, 7], [-8, 10, 7, 2], [13, 9, 3, 6], [0, 0, 4, 2]].forEach(([x, z, w, d]) => {
     const m = new Mesh(new BoxGeometry(w, 1.6, d), coverMat);
     m.position.set(x, 0.8, z);
@@ -28758,13 +28683,41 @@ void main() {
     scene.add(m);
     walls.push({ mesh: m, box: new Box3().setFromObject(m) });
   });
-  var playerGeo = new CapsuleGeometry(0.7, 1.4, 6, 12);
-  var playerMat = new MeshStandardMaterial({ color: COLORS.ink, roughness: 0.45, metalness: 0.25 });
-  var player = new Mesh(playerGeo, playerMat);
-  player.castShadow = true;
+  [[-17, -17, 7, 6, 4], [17, -17, 7, 6, 4], [-17, 17, 7, 6, 4], [17, 17, 7, 6, 4]].forEach(([x, z, w, d, h]) => {
+    const m = new Mesh(new BoxGeometry(w, h, d), bldMat);
+    m.position.set(x, h / 2, z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    scene.add(m);
+    walls.push({ mesh: m, box: new Box3().setFromObject(m) });
+  });
+  [[-5, -15], [6, -8], [-14, 4], [5, 14], [15, 2]].forEach(([x, z]) => {
+    const body = new Mesh(new BoxGeometry(2.4, 0.9, 4.2), carMat);
+    body.position.set(x, 0.55, z);
+    body.rotation.y = (x + z) * 0.2;
+    body.castShadow = true;
+    body.receiveShadow = true;
+    scene.add(body);
+    walls.push({ mesh: body, box: new Box3().setFromObject(body) });
+    const cabin = new Mesh(new BoxGeometry(2, 0.7, 2), bldMat);
+    cabin.position.set(x, 1.25, z);
+    cabin.rotation.y = body.rotation.y;
+    cabin.castShadow = true;
+    scene.add(cabin);
+  });
+  [[3, -5], [-7, -4], [9, 6], [-3, 8]].forEach(([x, z]) => {
+    const m = new Mesh(new BoxGeometry(1.4, 1.4, 1.4), crateMat);
+    m.position.set(x, 0.7, z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    scene.add(m);
+    walls.push({ mesh: m, box: new Box3().setFromObject(m) });
+  });
+  var playerRig = createCharacter({ body: COLORS.ink, accent: COLORS.red, skin: 14203034 });
+  var player = playerRig.group;
   scene.add(player);
   var gunHolder = new Group();
-  gunHolder.position.set(0.78, 1.05, 0.55);
+  gunHolder.position.set(0.78, 1.75, 0.55);
   player.add(gunHolder);
   var gunModel = null;
   function setWeaponModel(kind, skin) {
@@ -28780,10 +28733,8 @@ void main() {
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.06;
   scene.add(ring);
-  var enemyGeo = new CapsuleGeometry(0.7, 1.3, 5, 10);
-  var enemyMat = new MeshStandardMaterial({ color: COLORS.red, roughness: 0.55 });
-  var remoteGeo = new CapsuleGeometry(0.72, 1.35, 5, 10);
-  var remoteMat = new MeshStandardMaterial({ color: COLORS.blue, roughness: 0.5 });
+  var enemyColors = { body: COLORS.red, accent: 7999516, skin: 12160114 };
+  var remoteColors = { body: COLORS.blue, accent: 2789301, skin: 14203034 };
   var bulletGeo = new SphereGeometry(0.22, 8, 8);
   var bulletMat = new MeshBasicMaterial({ color: COLORS.amber });
   var enemies = [];
@@ -28805,6 +28756,7 @@ void main() {
   var spawnTimer = 0;
   var fpsFrames = 0;
   var fpsTime = 0;
+  var walkT = 0;
   var weapon = { id: "glock", name: "GLOCK", dmg: 25, mag: 12 };
   var callbacks = { onShot: null, onEnd: null };
   var keys = /* @__PURE__ */ new Set();
@@ -28824,11 +28776,11 @@ void main() {
   }
   function spawnEnemy() {
     const a = Math.random() * Math.PI * 2, r = 17 + Math.random() * 4;
-    const mesh = new Mesh(enemyGeo, enemyMat.clone());
-    mesh.position.set(Math.cos(a) * r, 1, Math.sin(a) * r);
-    mesh.castShadow = true;
+    const rig = createCharacter(enemyColors);
+    const mesh = rig.group;
+    mesh.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
     scene.add(mesh);
-    enemies.push({ mesh, hp: mode === "royale" ? 70 : 45, speed: 2.4 + Math.random() * 1.4, cd: 0 });
+    enemies.push({ mesh, rig, hp: mode === "royale" ? 70 : 45, speed: 2.4 + Math.random() * 1.4, cd: 0, walking: false, walkT: 0 });
   }
   function burst(pos, color, n = 6) {
     for (let i = 0; i < n; i++) {
@@ -28915,6 +28867,12 @@ void main() {
     const dir = new Vector3().subVectors(aimPoint, player.position).setY(0);
     if (dir.lengthSq() > 1e-3) player.rotation.y = Math.atan2(dir.x, dir.z);
     ring.position.set(player.position.x, 0.06, player.position.z);
+    walkT += (dx || dz ? 10 : 3) * dt;
+    const sw = Math.sin(walkT) * (dx || dz ? 0.55 : 0.04);
+    playerRig.leftLeg.rotation.x = sw;
+    playerRig.rightLeg.rotation.x = -sw;
+    playerRig.leftArm.rotation.x = -sw * 0.6;
+    playerRig.rightArm.rotation.x = sw * 0.6;
     if (fireCd > 0) fireCd -= dt;
     if (reloadT > 0) {
       reloadT -= dt;
@@ -28936,7 +28894,7 @@ void main() {
       b.mesh.position.addScaledVector(b.dir, b.speed * dt);
       b.life -= dt;
       for (const e of enemies) {
-        if (b.mesh.position.distanceTo(e.mesh.position) < 1.3) {
+        if (Math.hypot(b.mesh.position.x - e.mesh.position.x, b.mesh.position.z - e.mesh.position.z) < 1.3) {
           e.hp -= weapon.damage || weapon.dmg || 25;
           b.life = 0;
           burst(b.mesh.position, COLORS.red, 5);
@@ -28968,8 +28926,14 @@ void main() {
         if (!blocked(nx, e.mesh.position.z)) e.mesh.position.x = nx;
         if (!blocked(e.mesh.position.x, nz)) e.mesh.position.z = nz;
         e.mesh.rotation.y = Math.atan2(to.x, to.z);
+        e.walkT += 9 * dt;
+        const es = Math.sin(e.walkT) * 0.5;
+        e.rig.leftLeg.rotation.x = es;
+        e.rig.rightLeg.rotation.x = -es;
+        e.rig.leftArm.rotation.x = -es * 0.6;
+        e.rig.rightArm.rotation.x = es * 0.6;
       }
-      if (e.mesh.position.distanceTo(player.position) < 1.6 && e.cd <= 0) {
+      if (Math.hypot(e.mesh.position.x - player.position.x, e.mesh.position.z - player.position.z) < 1.6 && e.cd <= 0) {
         hp -= 12;
         e.cd = 0.7;
         updateHud();
@@ -29041,7 +29005,7 @@ void main() {
       show("hud");
       hide("pause");
       hide("gameover");
-      player.position.set(0, 1, 0);
+      player.position.set(0, 0, 0);
       hp = 100;
       kills = 0;
       fireCd = 0;
@@ -29084,13 +29048,13 @@ void main() {
       const id = m.from || m.id || "remote";
       let r = remotes.get(id);
       if (!r) {
-        const mesh = new Mesh(remoteGeo, remoteMat.clone());
-        mesh.castShadow = true;
+        const rig = createCharacter(remoteColors);
+        const mesh = rig.group;
         scene.add(mesh);
-        r = { mesh };
+        r = { mesh, rig };
         remotes.set(id, r);
       }
-      r.mesh.position.set(m.x || 0, 1, m.y || 0);
+      r.mesh.position.set(m.x || 0, 0, m.y || 0);
       r.mesh.rotation.y = m.angle || 0;
     },
     remoteShot(m) {

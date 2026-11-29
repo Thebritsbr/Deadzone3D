@@ -2,7 +2,7 @@
     "Files":  [
                   "Deadzone3D.exe"
               ],
-    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.3/DeadzoneSetup_v1.2.3.exe",
-    "Version":  "1.2.3",
-    "Notes":  "v1.2.3 - 2D-style login UI, PC+Mobile checkboxes, admin Ctrl+Shift+P and app icon"
+    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.4/DeadzoneSetup_v1.2.4.exe",
+    "Version":  "1.2.4",
+    "Notes":  "v1.2.4 - 2D visual style on all UIs, 3D humanoid characters, detailed 3D arena map"
 }
