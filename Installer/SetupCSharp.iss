@@ -2,7 +2,7 @@
 AppId={{7D4A9B21-5C8E-4A13-B6F0-2E1D8F4C9A55}}
 AppName=Deadzone3D
 AppPublisher=Lume Studio INC
-AppVersion=1.2.7
+AppVersion=1.2.8
 AppComments=Deadzone3D C# edition with MonoGame 3D arena
 SetupIconFile=..\CSharp\Assets\DeadzoneIcon.ico
 DefaultDirName={localappdata}\Deadzone3D
@@ -12,7 +12,7 @@ DisableDirPage=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\dist
-OutputBaseFilename=DeadzoneSetup_v1.2.7
+OutputBaseFilename=DeadzoneSetup_v1.2.8
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern

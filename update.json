@@ -2,7 +2,7 @@
     "Files":  [
                   "Deadzone3DApp.exe"
               ],
-    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.7/DeadzoneSetup_v1.2.7.exe",
-    "Version":  "1.2.7",
-    "Notes":  "v1.2.7 - 3D arena wired to online: Google session, remote players, match state and shots"
+    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.8/DeadzoneSetup_v1.2.8.exe",
+    "Version":  "1.2.8",
+    "Notes":  "v1.2.8 - first-person 3D arena: textured map, animated viewmodel, ADS, muzzle flash, sounds, HUD buttons and online relay"
 }

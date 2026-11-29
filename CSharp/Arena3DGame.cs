@@ -1,10 +1,12 @@
-// Arena3DGame.cs — Deadzone3D arena rendered with MonoGame (C# 3D engine).
+// Arena3DGame.cs — Deadzone3D first-person arena (MonoGame / C# engine).
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Input;
 using Color = Microsoft.Xna.Framework.Color;
 using Keys = Microsoft.Xna.Framework.Input.Keys;
 using ButtonState = Microsoft.Xna.Framework.Input.ButtonState;
+using XnaRectangle = Microsoft.Xna.Framework.Rectangle;
 
 namespace Deadzone2D
 {
@@ -17,34 +19,51 @@ namespace Deadzone2D
     public sealed class Arena3DGame : Game
     {
         public static Arena3DGame? Current { get; private set; }
+
         private readonly ArenaOptions _options;
         private readonly GraphicsDeviceManager _gfx;
         private BasicEffect _effect = null!;
-        private VertexBuffer _cube = null!;
-        private IndexBuffer _cubeIdx = null!;
-        private VertexBuffer _sphere = null!;
-        private IndexBuffer _sphereIdx = null!;
-        private int _cubeTriCount, _sphereTriCount;
+        private SpriteBatch _batch = null!;
+        private Texture2D _pixel = null!, _floorTex = null!, _wallTex = null!, _crateTex = null!;
+        private Texture2D _hudTex = null!, _reticleTex = null!;
+        private VertexBuffer _cube = null!, _sphere = null!, _plane = null!;
+        private IndexBuffer _cubeIdx = null!, _sphereIdx = null!, _planeIdx = null!;
+        private int _cubeTris, _sphereTris, _planeTris;
+        private SoundEffect _shotSound = null!, _reloadSound = null!, _hitSound = null!;
 
-        private struct Fighter { public Vector3 Pos; public float Rot, Hp, Cd, Speed; public bool Dead; }
-        private struct Bullet { public Vector3 Pos, Dir; public float Life; }
+        private struct Fighter { public Vector3 Pos; public float Rot, Hp, Cd, Speed, Walk; public bool Dead; }
+        private struct Bullet { public Vector3 Pos, Dir; public float Life; public bool Friendly; }
+        private struct Particle { public Vector3 Pos, Vel; public float Life; public Color Color; public float Size; }
+        private struct RemoteFighter { public string Id; public Vector3 Pos; public float Rot; public bool Firing; }
+        private struct Box { public Vector3 C, S; public int Surface; }
+
         private readonly List<Fighter> _enemies = new();
         private List<Bullet> _bullets = new();
-        private Vector3 _player = new(0, 0, 0);
-        private float _playerRot, _hp = 100, _fireCd, _reload, _spawnT, _angles;
-        private int _kills, _mag = 12, _reserve = 60;
-        private SpriteBatch _batch = null!;
-        private Texture2D _hudTex = null!;
-        private string _hudText = "";
-        private bool _over;
-        private MouseState _prevMouse;
-        private Matrix _view, _proj;
-
-        private struct Box { public Vector3 C; public Vector3 S; }
-        private readonly List<Box> _walls = new();
-        private struct RemoteFighter { public string Id; public Vector3 Pos; public float Rot; public bool Firing; }
+        private readonly List<Particle> _particles = new();
         private readonly List<RemoteFighter> _remotes = new();
-        private float _stateT;
+        private readonly List<Box> _solids = new();
+
+        private Vector3 _player = new(0, 0, 0);
+        private float _yaw, _pitch, _hp = 100, _fireCd, _reloadT, _spawnT, _walkT;
+        private float _recoil, _bob, _ads, _hurtFlash, _hitFlash, _muzzleFlash, _stateT;
+        private int _kills, _mag = 12, _reserve = 60, _shotsFired;
+        private bool _over, _wasFiring;
+        private MouseState _prevMouse;
+        private KeyboardState _prevKeys;
+        private Matrix _view, _proj;
+        private string _hudText = "", _feedText = "";
+        private float _feedT;
+        private bool _chatOpen, _scoreOpen;
+        private readonly Dictionary<string, Texture2D> _texts = new();
+
+        private static readonly XnaRectangle BtnExit = new(1090, 22, 170, 34);
+        private static readonly XnaRectangle BtnChat = new(1090, 64, 170, 34);
+        private static readonly XnaRectangle BtnScore = new(1090, 106, 170, 34);
+        private static readonly XnaRectangle BtnAgain = new(420, 396, 200, 56);
+        private static readonly XnaRectangle BtnLobby = new(660, 396, 200, 56);
+
+        private const float Eye = 1.72f;
+        private static readonly Vector3 ArenaMin = new(-22, 0, -22), ArenaMax = new(22, 0, 22);
 
         public Arena3DGame(ArenaOptions? options = null)
         {
@@ -53,76 +72,59 @@ namespace Deadzone2D
             Exiting += (_s, _e) => HandleExit();
             foreach (var r in _options.Remotes)
                 _remotes.Add(new RemoteFighter { Id = r.Id, Pos = new Vector3(-18, 0, -18) });
-            _gfx = new GraphicsDeviceManager(this);
-            _gfx.PreferredBackBufferWidth = 1280;
-            _gfx.PreferredBackBufferHeight = 720;
-            IsMouseVisible = true;
-            Window.Title = "Deadzone3D — Arena";
+            _gfx = new GraphicsDeviceManager(this)
+            {
+                PreferredBackBufferWidth = 1280,
+                PreferredBackBufferHeight = 720,
+                PreferMultiSampling = true
+            };
+            IsMouseVisible = false;
+            Window.Title = "Deadzone3D — First Person";
             Content.RootDirectory = "Content";
         }
 
         protected override void Initialize()
         {
             BuildMeshes();
+            BuildTextures();
+            BuildSounds();
             BuildArena();
             _prevMouse = Mouse.GetState();
+            _prevKeys = Keyboard.GetState();
+            Mouse.SetPosition(GraphicsDevice.Viewport.Width / 2, GraphicsDevice.Viewport.Height / 2);
             base.Initialize();
         }
 
-        private void BuildArena()
-        {
-            _walls.Clear();
-            void Add(float x, float z, float w, float d, float h)
-            {
-                _walls.Add(new Box { C = new Vector3(x, h / 2, z), S = new Vector3(w, h, d) });
-            }
-            Add(0, -24, 50, 2, 3); Add(0, 24, 50, 2, 3);
-            Add(-24, 0, 2, 50, 3); Add(24, 0, 2, 50, 3);
-            Add(-12, -10, 6, 2, 1.6f); Add(10, -12, 2, 7, 1.6f);
-            Add(-8, 10, 7, 2, 1.6f); Add(13, 9, 3, 6, 1.6f);
-            Add(0, 0, 4, 2, 1.6f);
-            Add(-17, -17, 7, 6, 4); Add(17, -17, 7, 6, 4);
-            Add(-17, 17, 7, 6, 4); Add(17, 17, 7, 6, 4);
-            Add(-5, -15, 2.4f, 4.2f, 0.9f); Add(6, -8, 2.4f, 4.2f, 0.9f);
-            Add(-14, 4, 2.4f, 4.2f, 0.9f); Add(5, 14, 2.4f, 4.2f, 0.9f);
-            Add(3, -5, 1.4f, 1.4f, 1.4f); Add(-7, -4, 1.4f, 1.4f, 1.4f);
-        }
-
+        // ---------- geometry ----------
         private void BuildMeshes()
         {
             var verts = new List<VertexPositionNormalTexture>();
             var idx = new List<int>();
-            // unit cube centered at origin, side 1
             Vector3[] n = { Vector3.Forward, Vector3.Backward, Vector3.Left, Vector3.Right, Vector3.Up, Vector3.Down };
             for (int f = 0; f < 6; f++)
             {
                 Vector3 a, b, c, d;
                 switch (f)
                 {
-                    case 0: a = new(-.5f,-.5f,.5f); b = new(.5f,-.5f,.5f); c = new(.5f,.5f,.5f); d = new(-.5f,.5f,.5f); break;
-                    case 1: a = new(.5f,-.5f,-.5f); b = new(-.5f,-.5f,-.5f); c = new(-.5f,.5f,-.5f); d = new(.5f,.5f,-.5f); break;
-                    case 2: a = new(-.5f,-.5f,-.5f); b = new(-.5f,-.5f,.5f); c = new(-.5f,.5f,.5f); d = new(-.5f,.5f,-.5f); break;
-                    case 3: a = new(.5f,-.5f,.5f); b = new(.5f,-.5f,-.5f); c = new(.5f,.5f,-.5f); d = new(.5f,.5f,.5f); break;
-                    case 4: a = new(-.5f,.5f,.5f); b = new(.5f,.5f,.5f); c = new(.5f,.5f,-.5f); d = new(-.5f,.5f,-.5f); break;
-                    default: a = new(-.5f,-.5f,-.5f); b = new(.5f,-.5f,-.5f); c = new(.5f,-.5f,.5f); d = new(-.5f,-.5f,.5f); break;
+                    case 0: a = new(-.5f, -.5f, .5f); b = new(.5f, -.5f, .5f); c = new(.5f, .5f, .5f); d = new(-.5f, .5f, .5f); break;
+                    case 1: a = new(.5f, -.5f, -.5f); b = new(-.5f, -.5f, -.5f); c = new(-.5f, .5f, -.5f); d = new(.5f, .5f, -.5f); break;
+                    case 2: a = new(-.5f, -.5f, -.5f); b = new(-.5f, -.5f, .5f); c = new(-.5f, .5f, .5f); d = new(-.5f, .5f, -.5f); break;
+                    case 3: a = new(.5f, -.5f, .5f); b = new(.5f, -.5f, -.5f); c = new(.5f, .5f, -.5f); d = new(.5f, .5f, .5f); break;
+                    case 4: a = new(-.5f, .5f, .5f); b = new(.5f, .5f, .5f); c = new(.5f, .5f, -.5f); d = new(-.5f, .5f, -.5f); break;
+                    default: a = new(-.5f, -.5f, -.5f); b = new(.5f, -.5f, -.5f); c = new(.5f, -.5f, .5f); d = new(-.5f, -.5f, .5f); break;
                 }
                 int s = verts.Count;
-                verts.Add(new VertexPositionNormalTexture(a, n[f], Vector2.Zero));
-                verts.Add(new VertexPositionNormalTexture(b, n[f], Vector2.UnitX));
-                verts.Add(new VertexPositionNormalTexture(c, n[f], Vector2.One));
-                verts.Add(new VertexPositionNormalTexture(d, n[f], Vector2.UnitY));
+                verts.Add(new(a, n[f], Vector2.Zero));
+                verts.Add(new(b, n[f], Vector2.UnitX));
+                verts.Add(new(c, n[f], Vector2.One));
+                verts.Add(new(d, n[f], Vector2.UnitY));
                 idx.Add(s); idx.Add(s + 1); idx.Add(s + 2);
                 idx.Add(s); idx.Add(s + 2); idx.Add(s + 3);
             }
-            _cube = new VertexBuffer(GraphicsDevice, VertexPositionNormalTexture.VertexDeclaration, verts.Count, BufferUsage.WriteOnly);
-            _cube.SetData(verts.ToArray());
-            _cubeTriCount = idx.Count / 3;
-            _cubeIdx = new IndexBuffer(GraphicsDevice, IndexElementSize.SixteenBits, idx.Count, BufferUsage.WriteOnly);
-            _cubeIdx.SetData(idx.Select(i => (ushort)i).ToArray());
+            SetMesh(ref _cube, ref _cubeIdx, verts, idx, out _cubeTris);
 
-            // UV sphere radius .5
             verts.Clear(); idx.Clear();
-            const int seg = 12, rings = 8;
+            const int seg = 14, rings = 9;
             for (int y = 0; y <= rings; y++)
             {
                 float v = (float)y / rings, phi = v * MathHelper.Pi;
@@ -132,7 +134,7 @@ namespace Deadzone2D
                     var p = new Vector3((float)(Math.Sin(phi) * Math.Cos(th)) * .5f,
                                         (float)Math.Cos(phi) * .5f,
                                         (float)(Math.Sin(phi) * Math.Sin(th)) * .5f);
-                    verts.Add(new VertexPositionNormalTexture(p, Vector3.Normalize(p), new Vector2(u, v)));
+                    verts.Add(new(p, Vector3.Normalize(p), new Vector2(u, v)));
                 }
             }
             for (int y = 0; y < rings; y++)
@@ -141,143 +143,349 @@ namespace Deadzone2D
                     int a = y * (seg + 1) + x, b = a + 1, c = a + seg + 1, d = c + 1;
                     idx.Add(a); idx.Add(c); idx.Add(b); idx.Add(b); idx.Add(c); idx.Add(d);
                 }
-            _sphere = new VertexBuffer(GraphicsDevice, VertexPositionNormalTexture.VertexDeclaration, verts.Count, BufferUsage.WriteOnly);
-            _sphere.SetData(verts.ToArray());
-            _sphereTriCount = idx.Count / 3;
-            _sphereIdx = new IndexBuffer(GraphicsDevice, IndexElementSize.SixteenBits, idx.Count, BufferUsage.WriteOnly);
-            _sphereIdx.SetData(idx.Select(i => (ushort)i).ToArray());
+            SetMesh(ref _sphere, ref _sphereIdx, verts, idx, out _sphereTris);
 
-            _effect = new BasicEffect(GraphicsDevice)
-            {
-                LightingEnabled = true,
-                TextureEnabled = false,
-                VertexColorEnabled = false,
-                AmbientLightColor = new Vector3(.65f, .7f, .78f),
-                DiffuseColor = Vector3.One,
-                SpecularColor = new Vector3(.2f),
-                SpecularPower = 24f
-            };
-            _effect.DirectionalLight0.Enabled = true;
-            _effect.DirectionalLight0.Direction = new Vector3(-.5f, -1f, -.4f);
-            _effect.DirectionalLight0.DiffuseColor = Vector3.One;
-            _effect.DirectionalLight1.Enabled = true;
-            _effect.DirectionalLight1.Direction = new Vector3(.6f, -.8f, .5f);
-            _effect.DirectionalLight1.DiffuseColor = new Vector3(.45f, .5f, .6f);
+            verts.Clear(); idx.Clear();
+            verts.Add(new(new Vector3(-.5f, 0, -.5f), Vector3.Up, new Vector2(0, 0)));
+            verts.Add(new(new Vector3(.5f, 0, -.5f), Vector3.Up, new Vector2(1, 0)));
+            verts.Add(new(new Vector3(.5f, 0, .5f), Vector3.Up, new Vector2(1, 1)));
+            verts.Add(new(new Vector3(-.5f, 0, .5f), Vector3.Up, new Vector2(0, 1)));
+            idx.AddRange(new[] { 0, 2, 1, 0, 3, 2 });
+            SetMesh(ref _plane, ref _planeIdx, verts, idx, out _planeTris);
         }
 
-        protected override void LoadContent()
+        private void SetMesh(ref VertexBuffer vb, ref IndexBuffer ib,
+            List<VertexPositionNormalTexture> v, List<int> i, out int tris)
         {
-            _batch = new SpriteBatch(GraphicsDevice);
-            _hudTex = new Texture2D(GraphicsDevice, 1, 1);
-            _hudTex.SetData(new[] { Color.White });
-            base.LoadContent();
+            tris = i.Count / 3;
+            vb = new VertexBuffer(GraphicsDevice, VertexPositionNormalTexture.VertexDeclaration, v.Count, BufferUsage.WriteOnly);
+            vb.SetData(v.ToArray());
+            ib = new IndexBuffer(GraphicsDevice, IndexElementSize.SixteenBits, i.Count, BufferUsage.WriteOnly);
+            ib.SetData(i.Select(x => (ushort)x).ToArray());
         }
 
-        private void RefreshHud()
+        private Texture2D MakeTexture(int size, Func<int, int, System.Drawing.Color> paint)
         {
-            string s = $"HP {_hp:0}    KILLS {_kills}    AMMO {_mag} / {_reserve}    WASD MOVE  MOUSE AIM  CLICK FIRE  R RELOAD  ESC EXIT";
-            if (s == _hudText) return;
-            _hudText = s;
-            using var bmp = new System.Drawing.Bitmap(1280, 34);
-            using var gr = System.Drawing.Graphics.FromImage(bmp);
-            gr.Clear(System.Drawing.Color.Transparent);
-            gr.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
-            using var font = new System.Drawing.Font("Arial Narrow", 17f, System.Drawing.FontStyle.Bold);
-            using var brush = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(236, 232, 225));
-            gr.DrawString(s, font, brush, 12, 4);
+            using var bmp = new System.Drawing.Bitmap(size, size);
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++) bmp.SetPixel(x, y, paint(x, y));
             using var ms = new MemoryStream();
             bmp.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
             ms.Position = 0;
-            _hudTex = Texture2D.FromStream(GraphicsDevice, ms);
+            return Texture2D.FromStream(GraphicsDevice, ms);
         }
 
+        private void BuildTextures()
+        {
+            _pixel = new Texture2D(GraphicsDevice, 1, 1);
+            _pixel.SetData(new[] { Color.White });
+
+            _floorTex = MakeTexture(128, (x, y) =>
+            {
+                bool line = x % 64 < 2 || y % 64 < 2;
+                int grain = ((x * 7 + y * 13) % 11) - 5;
+                int c = line ? 46 : 34 + grain;
+                return System.Drawing.Color.FromArgb(c, c + 6, c + 12);
+            });
+            _wallTex = MakeTexture(128, (x, y) =>
+            {
+                bool panel = y % 32 < 2 || x % 64 < 2;
+                int shade = panel ? 58 : 42 + ((x + y) % 9);
+                return System.Drawing.Color.FromArgb(shade, shade + 8, shade + 18);
+            });
+            _crateTex = MakeTexture(64, (x, y) =>
+            {
+                bool edge = x < 3 || y < 3 || x > 60 || y > 60;
+                bool plank = y % 16 < 2;
+                int c = edge ? 60 : plank ? 78 : 92 + ((x / 8) % 7);
+                return System.Drawing.Color.FromArgb(c, (int)(c * .78), (int)(c * .5));
+            });
+
+            _reticleTex = MakeTexture(32, (x, y) =>
+            {
+                int cx = 16, cy = 16, d = Math.Abs(x - cx) + Math.Abs(y - cy);
+                bool on = (Math.Abs(x - cx) <= 1 && (Math.Abs(y - cy) >= 8 && Math.Abs(y - cy) <= 12)) ||
+                          (Math.Abs(y - cy) <= 1 && (Math.Abs(x - cx) >= 8 && Math.Abs(x - cx) <= 12)) ||
+                          (d <= 1);
+                return on ? System.Drawing.Color.FromArgb(255, 236, 232, 225) : System.Drawing.Color.Transparent;
+            });
+            RefreshHud(true);
+        }
+
+        private static byte[] MakeWav(int freq, int ms, bool noise, float decay)
+        {
+            int rate = 22050, count = rate * ms / 1000;
+            var data = new byte[44 + count * 2];
+            void Str(int off, string s) { for (int i = 0; i < s.Length; i++) data[off + i] = (byte)s[i]; }
+            Str(0, "RIFF"); BitConverter.GetBytes(36 + count * 2).CopyTo(data, 4);
+            Str(8, "WAVE"); Str(12, "fmt "); BitConverter.GetBytes(16).CopyTo(data, 16);
+            BitConverter.GetBytes((short)1).CopyTo(data, 20); BitConverter.GetBytes((short)1).CopyTo(data, 22);
+            BitConverter.GetBytes(rate).CopyTo(data, 24); BitConverter.GetBytes(rate * 2).CopyTo(data, 28);
+            BitConverter.GetBytes((short)2).CopyTo(data, 32); BitConverter.GetBytes((short)16).CopyTo(data, 34);
+            Str(36, "data"); BitConverter.GetBytes(count * 2).CopyTo(data, 40);
+            var rnd = new Random(1234);
+            for (int i = 0; i < count; i++)
+            {
+                float t = i / (float)rate;
+                float env = Math.Max(0, 1 - t / (ms / 1000f) * decay);
+                float v = noise
+                    ? (float)(rnd.NextDouble() * 2 - 1) * env
+                    : (float)Math.Sin(2 * Math.PI * freq * t) * env;
+                short s = (short)(MathHelper.Clamp(v, -1, 1) * 16000);
+                BitConverter.GetBytes(s).CopyTo(data, 44 + i * 2);
+            }
+            return data;
+        }
+
+        private void BuildSounds()
+        {
+            try
+            {
+                _shotSound = SoundEffect.FromStream(new MemoryStream(MakeWav(110, 140, true, 1f)));
+                _reloadSound = SoundEffect.FromStream(new MemoryStream(MakeWav(420, 90, false, 1f)));
+                _hitSound = SoundEffect.FromStream(new MemoryStream(MakeWav(780, 70, false, 1.4f)));
+            }
+            catch { /* audio is optional */ }
+        }
+
+        private void BuildArena()
+        {
+            _solids.Clear();
+            void Add(float x, float z, float w, float d, float h, int surface = 1)
+                => _solids.Add(new Box { C = new Vector3(x, h / 2, z), S = new Vector3(w, h, d), Surface = surface });
+
+            // Outer walls
+            Add(0, -24, 50, 2, 4); Add(0, 24, 50, 2, 4);
+            Add(-24, 0, 2, 50, 4); Add(24, 0, 2, 50, 4);
+            // Buildings / rooms
+            Add(-17, -17, 8, 7, 4.5f); Add(17, -17, 8, 7, 4.5f);
+            Add(-17, 17, 8, 7, 4.5f); Add(17, 17, 8, 7, 4.5f);
+            // Central structure with two openings
+            Add(-6, 0, 2, 10, 3.2f); Add(6, 0, 2, 10, 3.2f);
+            Add(0, -5, 12, 2, 3.2f); Add(0, 5, 12, 2, 3.2f);
+            // Cover
+            Add(-12, -10, 6, 2, 1.5f, 2); Add(10, -12, 2, 7, 1.5f, 2);
+            Add(-9, 11, 7, 2, 1.5f, 2); Add(13, 9, 3, 6, 1.5f, 2);
+            // Wrecked cars
+            Add(-4, -15, 2.6f, 4.4f, 1.1f, 3); Add(5, -9, 2.6f, 4.4f, 1.1f, 3);
+            Add(-14, 5, 2.6f, 4.4f, 1.1f, 3); Add(7, 14, 2.6f, 4.4f, 1.1f, 3);
+            // Crates
+            Add(2, -3, 1.5f, 1.5f, 1.5f, 2); Add(-3, 4, 1.5f, 1.5f, 1.5f, 2);
+            Add(14, -3, 1.5f, 1.5f, 1.5f, 2); Add(-14, -4, 1.5f, 1.5f, 1.5f, 2);
+        }
+
+        // ---------- helpers ----------
         private bool Blocked(float x, float z)
         {
-            foreach (var b in _walls)
-                if (Math.Abs(x - b.C.X) < b.S.X / 2 && Math.Abs(z - b.C.Z) < b.S.Z / 2) return true;
+            if (x < ArenaMin.X + 1 || x > ArenaMax.X - 1 || z < ArenaMin.Z + 1 || z > ArenaMax.Z - 1) return true;
+            foreach (var b in _solids)
+                if (Math.Abs(x - b.C.X) < b.S.X / 2 + .35f && Math.Abs(z - b.C.Z) < b.S.Z / 2 + .35f) return true;
             return false;
         }
 
+        private static Vector3 ToWorld(float nx, float ny) => new((nx - .5f) * 44f, 0, (ny - .5f) * 44f);
+        private static (float, float) ToNet(Vector3 p) => ((p.X + 22f) / 44f, (p.Z + 22f) / 44f);
+        private Vector3 EyePos => _player + new Vector3(0, Eye, 0);
+        private Vector3 Forward => new((float)(Math.Sin(_yaw) * Math.Cos(_pitch)),
+                                       (float)Math.Sin(_pitch),
+                                       (float)(Math.Cos(_yaw) * Math.Cos(_pitch)));
+
+        public void ApplyRemoteState(string id, float x, float y, float angle, string weapon, bool firing)
+        {
+            for (int i = 0; i < _remotes.Count; i++)
+                if (_remotes[i].Id == id)
+                {
+                    var r = _remotes[i]; r.Pos = ToWorld(x, y); r.Rot = angle; r.Firing = firing;
+                    _remotes[i] = r; return;
+                }
+            _remotes.Add(new RemoteFighter { Id = id, Pos = ToWorld(x, y), Rot = angle, Firing = firing });
+        }
+
+        public void ApplyRemoteShot(float x, float y, float angle, float damage)
+        {
+            var p = ToWorld(x, y);
+            var dir = new Vector3((float)Math.Sin(angle), 0, (float)Math.Cos(angle));
+            _bullets.Add(new Bullet { Pos = p + new Vector3(0, 1.4f, 0) + dir * 1.2f, Dir = dir, Life = 1.1f, Friendly = false });
+        }
+
+        private void HandleExit()
+        {
+            try { _options.OnEnd?.Invoke(_kills); } catch { }
+            Current = null;
+        }
+
+        // ---------- update ----------
         protected override void Update(GameTime gameTime)
         {
-            float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
-            if (dt > .05f) dt = .05f;
+            float dt = Math.Min(.05f, (float)gameTime.ElapsedGameTime.TotalSeconds);
             var kb = Keyboard.GetState();
-            if (kb.IsKeyDown(Keys.Escape)) { Exit(); return; }
-            if (_over) { if (kb.IsKeyDown(Keys.Enter) || kb.IsKeyDown(Keys.R)) Reset(); return; }
+            if (kb.IsKeyDown(Keys.Escape) && _prevKeys.IsKeyUp(Keys.Escape)) { Exit(); return; }
+            if (kb.IsKeyDown(Keys.T) && _prevKeys.IsKeyUp(Keys.T)) _chatOpen = !_chatOpen;
+            if (kb.IsKeyDown(Keys.Tab)) _scoreOpen = true;
+            if (_prevKeys.IsKeyUp(Keys.Tab)) _scoreOpen = false;
 
-            float speed = (kb.IsKeyDown(Keys.LeftShift) ? 9f : 6f) * dt;
-            float dx = 0, dz = 0;
-            if (kb.IsKeyDown(Keys.W)) dz -= 1;
-            if (kb.IsKeyDown(Keys.S)) dz += 1;
-            if (kb.IsKeyDown(Keys.A)) dx -= 1;
-            if (kb.IsKeyDown(Keys.D)) dx += 1;
-            if (dx != 0 || dz != 0)
-            {
-                float l = (float)Math.Sqrt(dx * dx + dz * dz);
-                float nx = _player.X + dx / l * speed, nz = _player.Z + dz / l * speed;
-                if (!Blocked(nx, _player.Z)) _player.X = MathHelper.Clamp(nx, -22, 22);
-                if (!Blocked(_player.X, nz)) _player.Z = MathHelper.Clamp(nz, -22, 22);
-                _angles += dt * 9f;
-            }
-
-            // Mouse aim via ray -> ground plane
             var ms = Mouse.GetState();
-            var ray = GetMouseRay(ms);
-            float t = -ray.Position.Y / ray.Direction.Y;
-            var hit = ray.Position + ray.Direction * t;
-            var aim = new Vector3(hit.X - _player.X, 0, hit.Z - _player.Z);
-            if (aim.LengthSquared() > .01f) _playerRot = (float)Math.Atan2(aim.X, aim.Z);
+            if (Clicked(BtnExit, ms)) { Exit(); return; }
+            if (Clicked(BtnChat, ms)) _chatOpen = !_chatOpen;
+            if (Clicked(BtnScore, ms)) _scoreOpen = !_scoreOpen;
+            if (_over)
+            {
+                if (kb.IsKeyDown(Keys.Enter) || kb.IsKeyDown(Keys.R) || Clicked(BtnAgain, ms)) Reset();
+                else if (Clicked(BtnLobby, ms)) Exit();
+                _prevMouse = ms; _prevKeys = kb;
+                base.Update(gameTime); return;
+            }
+            int cx = GraphicsDevice.Viewport.Width / 2, cy = GraphicsDevice.Viewport.Height / 2;
+            float mx = ms.X - cx, my = ms.Y - cy;
+            _yaw += mx * .0032f;
+            _pitch = MathHelper.Clamp(_pitch - my * .0032f, -1.15f, 1.15f);
+            Mouse.SetPosition(cx, cy);
+
+            float spd = (kb.IsKeyDown(Keys.LeftShift) ? 8.5f : 5.6f) * dt;
+            var flat = new Vector3((float)Math.Sin(_yaw), 0, (float)Math.Cos(_yaw));
+            var right = new Vector3(flat.Z, 0, -flat.X);
+            float mf = 0, mr = 0;
+            if (kb.IsKeyDown(Keys.W)) mf += 1;
+            if (kb.IsKeyDown(Keys.S)) mf -= 1;
+            if (kb.IsKeyDown(Keys.D)) mr += 1;
+            if (kb.IsKeyDown(Keys.A)) mr -= 1;
+            if (mf != 0 || mr != 0)
+            {
+                var move = flat * mf + right * mr;
+                move.Normalize();
+                float nx = _player.X + move.X * spd, nz = _player.Z + move.Z * spd;
+                if (!Blocked(nx, _player.Z)) _player.X = nx;
+                if (!Blocked(_player.X, nz)) _player.Z = nz;
+                _walkT += dt * (kb.IsKeyDown(Keys.LeftShift) ? 14 : 9);
+            }
+            _bob = mf != 0 || mr != 0 ? (float)Math.Sin(_walkT) * .035f : MathHelper.Lerp(_bob, 0, .12f);
+
+            // Aim down sights
+            bool ads = ms.RightButton == ButtonState.Pressed;
+            _ads = MathHelper.Lerp(_ads, ads ? 1 : 0, .18f);
 
             if (_fireCd > 0) _fireCd -= dt;
-            if (_reload > 0)
+            if (_reloadT > 0)
             {
-                _reload -= dt;
-                if (_reload <= 0) { int add = Math.Min(12 - _mag, _reserve); _mag += add; _reserve -= add; }
+                _reloadT -= dt;
+                if (_reloadT <= 0) { int add = Math.Min(12 - _mag, _reserve); _mag += add; _reserve -= add; }
             }
-            if (ms.LeftButton == ButtonState.Pressed && _fireCd <= 0 && _reload <= 0)
+            if (kb.IsKeyDown(Keys.R) && _prevKeys.IsKeyUp(Keys.R) && _mag < 12 && _reserve > 0)
             {
-                if (_mag <= 0) _reload = 1.1f;
+                _reloadT = 1.35f; _reloadSound?.Play(.5f, 0, 0);
+            }
+            bool firing = ms.LeftButton == ButtonState.Pressed;
+            if (firing && _fireCd <= 0 && _reloadT <= 0)
+            {
+                if (_mag <= 0) { _reloadT = 1.35f; _reloadSound?.Play(.5f, 0, 0); }
                 else
                 {
-                    _mag--; _fireCd = .12f;
-                    var dir = aim.LengthSquared() > .01f ? Vector3.Normalize(aim) : new Vector3(0, 0, 1);
-                    _bullets.Add(new Bullet { Pos = _player + new Vector3(0, 1.2f, 0) + dir * 1.4f, Dir = dir, Life = 1.4f });
-                    var (snx, sny) = ToNet(_player);
-                    _options.OnShot?.Invoke(snx, sny, _playerRot, 26f);
+                    _mag--; _shotsFired++; _fireCd = .11f;
+                    _recoil = Math.Min(.55f, _recoil + .22f);
+                    _muzzleFlash = .06f;
+                    _shotSound?.Play(.28f, 0, 0);
+                    FireHitscan();
+                    var (nx, ny) = ToNet(_player);
+                    _options.OnShot?.Invoke(nx, ny, _yaw, 26f);
                 }
             }
+            _recoil = MathHelper.Lerp(_recoil, 0, .14f);
+            _muzzleFlash = Math.Max(0, _muzzleFlash - dt);
+            _hurtFlash = Math.Max(0, _hurtFlash - dt * 1.6f);
+            _hitFlash = Math.Max(0, _hitFlash - dt * 2.4f);
+            _feedT = Math.Max(0, _feedT - dt);
+
+            // Online state relay
             _stateT -= dt;
             if (_stateT <= 0)
             {
                 _stateT = .1f;
                 var (nx, ny) = ToNet(_player);
-                _options.OnState?.Invoke(nx, ny, _playerRot, "Glock", ms.LeftButton == ButtonState.Pressed);
+                _options.OnState?.Invoke(nx, ny, _yaw, "Glock", firing);
             }
             _prevMouse = ms;
+            _prevKeys = kb;
 
-            var shots = _bullets.ToArray();
-            for (int bi = 0; bi < shots.Length; bi++)
-            {
-                var b = shots[bi];
-                b.Pos += b.Dir * 34f * dt; b.Life -= dt;
-                for (int i = 0; i < _enemies.Count; i++)
-                {
-                    var e = _enemies[i];
-                    if (!e.Dead && Math.Abs(b.Pos.X - e.Pos.X) < 1.2f && Math.Abs(b.Pos.Z - e.Pos.Z) < 1.2f)
-                    {
-                        e.Hp -= 25; b.Life = 0;
-                        if (e.Hp <= 0) { e.Dead = true; _kills++; }
-                        _enemies[i] = e; break;
-                    }
-                }
-                shots[bi] = b;
-            }
-            _bullets = shots.Where(b => b.Life > 0).ToList();
-            _enemies.RemoveAll(e => e.Dead);
+            UpdateBullets(dt);
+            UpdateEnemies(dt);
+            UpdateParticles(dt);
 
             _spawnT -= dt;
-            if (_spawnT <= 0) { _spawnT = 1.1f; if (_enemies.Count < 9) Spawn(); }
+            if (_spawnT <= 0) { _spawnT = 1.25f; if (_enemies.Count < 8) SpawnEnemy(); }
+
+            _view = Matrix.CreateLookAt(EyePos, EyePos + Forward, Vector3.Up);
+            _proj = Matrix.CreatePerspectiveFieldOfView(MathHelper.ToRadians(75 - _ads * 22),
+                GraphicsDevice.Viewport.AspectRatio, .05f, 160f);
+            base.Update(gameTime);
+        }
+
+        private void FireHitscan()
+        {
+            // Ray from the camera; enemies are hit if the ray passes near their torso.
+            var origin = EyePos;
+            var dir = Forward;
+            float best = 40f; int hit = -1;
+            for (int i = 0; i < _enemies.Count; i++)
+            {
+                var e = _enemies[i];
+                var target = e.Pos + new Vector3(0, 1.4f, 0);
+                var to = target - origin;
+                float along = Vector3.Dot(to, dir);
+                if (along <= 0 || along > best) continue;
+                float dist = Vector3.Distance(origin + dir * along, target);
+                if (dist < .85f) { best = along; hit = i; }
+            }
+            if (hit >= 0)
+            {
+                var e = _enemies[hit];
+                e.Hp -= 30; _hitFlash = .12f; _hitSound?.Play(.35f, 0, 0);
+                Sparks(e.Pos + new Vector3(0, 1.4f, 0), new Color(255, 70, 85), 8);
+                if (e.Hp <= 0) { e.Dead = true; _kills++; _feedText = "KILL  +100"; _feedT = 2f; }
+                _enemies[hit] = e;
+            }
+            else
+            {
+                // Impact against level geometry.
+                for (float t = .5f; t < 30f; t += .35f)
+                {
+                    var p = origin + dir * t;
+                    if (p.Y < 0 || Blocked(p.X, p.Z))
+                    {
+                        Sparks(p, new Color(220, 200, 160), 5); break;
+                    }
+                }
+            }
+            _bullets.Add(new Bullet { Pos = origin + dir * .8f, Dir = dir, Life = .12f, Friendly = true });
+        }
+
+        private void Sparks(Vector3 p, Color c, int n)
+        {
+            for (int i = 0; i < n; i++)
+                _particles.Add(new Particle
+                {
+                    Pos = p,
+                    Vel = new Vector3((float)(Random.Shared.NextDouble() - .5) * 5,
+                                      (float)Random.Shared.NextDouble() * 4,
+                                      (float)(Random.Shared.NextDouble() - .5) * 5),
+                    Life = .35f + (float)Random.Shared.NextDouble() * .25f,
+                    Color = c, Size = .05f + (float)Random.Shared.NextDouble() * .06f
+                });
+        }
+
+        private void UpdateBullets(float dt)
+        {
+            var next = new List<Bullet>();
+            foreach (var b in _bullets.ToArray())
+            {
+                var shot = b;
+                shot.Pos += shot.Dir * 60f * dt; shot.Life -= dt;
+                if (shot.Life > 0) next.Add(shot);
+            }
+            _bullets = next;
+        }
+
+        private void UpdateEnemies(float dt)
+        {
             for (int i = 0; i < _enemies.Count; i++)
             {
                 var e = _enemies[i];
@@ -289,125 +497,305 @@ namespace Deadzone2D
                     if (!Blocked(nx, e.Pos.Z)) e.Pos.X = nx;
                     if (!Blocked(e.Pos.X, nz)) e.Pos.Z = nz;
                     e.Rot = (float)Math.Atan2(to.X, to.Z);
+                    e.Walk += dt * 9;
                 }
                 if (e.Cd > 0) e.Cd -= dt;
-                if (Vector3.Distance(new Vector3(e.Pos.X, 0, e.Pos.Z), new Vector3(_player.X, 0, _player.Z)) < 1.6f && e.Cd <= 0)
+                float d = Vector3.Distance(new Vector3(e.Pos.X, 0, e.Pos.Z), new Vector3(_player.X, 0, _player.Z));
+                if (d < 1.7f && d > .1f && e.Cd <= 0)
                 {
-                    _hp -= 12; e.Cd = .7f;
+                    _hp -= 14; e.Cd = .9f; _hurtFlash = .55f;
                     if (_hp <= 0) { _hp = 0; _over = true; }
                 }
                 _enemies[i] = e;
             }
-            _view = Matrix.CreateLookAt(new Vector3(_player.X, 26, _player.Z + 20), new Vector3(_player.X, 0, _player.Z), Vector3.Up);
-            _proj = Matrix.CreatePerspectiveFieldOfView(MathHelper.ToRadians(55), GraphicsDevice.Viewport.AspectRatio, .1f, 200f);
-            base.Update(gameTime);
+            _enemies.RemoveAll(e => e.Dead);
         }
 
-        private Ray GetMouseRay(MouseState ms)
+        private void UpdateParticles(float dt)
         {
-            var near = new Vector3(ms.X, ms.Y, 0);
-            var far = new Vector3(ms.X, ms.Y, 1);
-            var inv = Matrix.Invert(_view * _proj);
-            var pn = Vector3.Transform(near, inv);
-            var pf = Vector3.Transform(far, inv);
-            return new Ray(pn, Vector3.Normalize(pf - pn));
+            for (int i = _particles.Count - 1; i >= 0; i--)
+            {
+                var p = _particles[i];
+                p.Life -= dt; p.Pos += p.Vel * dt; p.Vel.Y -= 12 * dt;
+                if (p.Life <= 0) _particles.RemoveAt(i); else _particles[i] = p;
+            }
         }
 
-        private void Spawn()
+        private void SpawnEnemy()
         {
-            float a = (float)(new Random().NextDouble() * Math.PI * 2), r = 17 + (float)new Random().NextDouble() * 4;
-            _enemies.Add(new Fighter { Pos = new Vector3((float)Math.Cos(a) * r, 0, (float)Math.Sin(a) * r), Hp = 45, Speed = 2.4f + (float)new Random().NextDouble() * 1.4f });
+            float a = (float)(Random.Shared.NextDouble() * Math.PI * 2), r = 16 + (float)Random.Shared.NextDouble() * 5;
+            _enemies.Add(new Fighter
+            {
+                Pos = new Vector3((float)Math.Cos(a) * r, 0, (float)Math.Sin(a) * r),
+                Hp = 60, Speed = 2.8f + (float)Random.Shared.NextDouble() * 1.6f
+            });
         }
 
         private void Reset()
         {
             _hp = 100; _kills = 0; _mag = 12; _reserve = 60; _over = false;
-            _player = Vector3.Zero; _enemies.Clear(); _bullets.Clear(); _spawnT = 0;
+            _player = Vector3.Zero; _yaw = 0; _pitch = 0; _recoil = 0;
+            _enemies.Clear(); _bullets.Clear(); _particles.Clear(); _spawnT = 0;
         }
 
-        // Normalized server coordinates (0..1) are mapped into the -22..22 arena.
-        private static Vector3 ToWorld(float nx, float ny) => new((nx - .5f) * 44f, 0, (ny - .5f) * 44f);
-        private static (float, float) ToNet(Vector3 p) => ((p.X + 22f) / 44f, (p.Z + 22f) / 44f);
-
-        public void ApplyRemoteState(string id, float x, float y, float angle, string weapon, bool firing)
+        // ---------- drawing ----------
+        private void DrawMesh(VertexBuffer vb, IndexBuffer ib, int tris, Matrix world, Texture2D? tex, Color tint)
         {
-            for (int i = 0; i < _remotes.Count; i++)
-                if (_remotes[i].Id == id)
-                {
-                    var r = _remotes[i];
-                    r.Pos = ToWorld(x, y); r.Rot = angle; r.Firing = firing;
-                    _remotes[i] = r; return;
-                }
-            _remotes.Add(new RemoteFighter { Id = id, Pos = ToWorld(x, y), Rot = angle, Firing = firing });
-        }
-
-        public void ApplyRemoteShot(float x, float y, float angle, float damage)
-        {
-            var p = ToWorld(x, y);
-            var dir = new Vector3((float)Math.Sin(angle), 0, (float)Math.Cos(angle));
-            _bullets.Add(new Bullet { Pos = p + new Vector3(0, 1.2f, 0) + dir * 1.4f, Dir = dir, Life = 1.4f });
-        }
-
-        private void HandleExit()
-        {
-            try { _options.OnEnd?.Invoke(_kills); } catch { }
-            Current = null;
-        }
-
-        private void DrawBox(Vector3 center, Vector3 size, Color color, float rot = 0)
-        {
-            _effect.World = Matrix.CreateRotationY(rot) * Matrix.CreateScale(size) * Matrix.CreateTranslation(center);
-            _effect.DiffuseColor = color.ToVector3();
+            _effect.World = world;
+            _effect.Texture = tex;
+            _effect.TextureEnabled = tex != null;
+            _effect.DiffuseColor = tint.ToVector3();
             foreach (var pass in _effect.CurrentTechnique.Passes)
             {
                 pass.Apply();
-                GraphicsDevice.SetVertexBuffer(_cube);
-                GraphicsDevice.Indices = _cubeIdx;
-                GraphicsDevice.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, 0, _cubeTriCount);
+                GraphicsDevice.SetVertexBuffer(vb);
+                GraphicsDevice.Indices = ib;
+                GraphicsDevice.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, 0, tris);
             }
         }
-        private void DrawSphere(Vector3 center, float scale, Color color)
-        {
-            _effect.World = Matrix.CreateScale(scale) * Matrix.CreateTranslation(center);
-            _effect.DiffuseColor = color.ToVector3();
-            foreach (var pass in _effect.CurrentTechnique.Passes)
-            {
-                pass.Apply();
-                GraphicsDevice.SetVertexBuffer(_sphere);
-                GraphicsDevice.Indices = _sphereIdx;
-                GraphicsDevice.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, 0, _sphereTriCount);
-            }
-        }
-        private void DrawPerson(Vector3 p, float rot, Color body, Color accent)
+        private void DrawBox(Vector3 c, Vector3 s, Texture2D tex, Color tint, float rot = 0)
+            => DrawMesh(_cube, _cubeIdx, _cubeTris,
+                Matrix.CreateRotationY(rot) * Matrix.CreateScale(s) * Matrix.CreateTranslation(c), tex, tint);
+        private void DrawSphere(Vector3 c, float scale, Color tint)
+            => DrawMesh(_sphere, _sphereIdx, _sphereTris,
+                Matrix.CreateScale(scale) * Matrix.CreateTranslation(c), null, tint);
+
+        private void DrawPerson(Vector3 p, float rot, Color body, Color accent, float walk)
         {
             var yaw = Matrix.CreateRotationY(rot);
-            Vector3 Local(float x, float y, float z) => Vector3.Transform(new Vector3(x, y, z), yaw) + p;
-            DrawBox(Local(0, 1.35f, 0), new Vector3(.85f, 1f, .5f), body, rot);
-            DrawBox(Local(0, 1.45f, 0), new Vector3(.87f, .12f, .52f), accent, rot);
-            DrawSphere(Local(0, 2.15f, 0), .64f, new Color(216, 184, 154));
-            float sw = (float)Math.Sin(_angles) * .5f;
-            DrawBox(Local(-.24f, .72f, sw * .3f), new Vector3(.26f, .95f, .26f), new Color(42, 53, 64), rot + sw);
-            DrawBox(Local(.24f, .72f, -sw * .3f), new Vector3(.26f, .95f, .26f), new Color(42, 53, 64), rot - sw);
-            DrawBox(Local(-.56f, 1.7f, -sw * .2f), new Vector3(.22f, .85f, .22f), body, rot - sw * .6f);
-            DrawBox(Local(.56f, 1.7f, sw * .2f), new Vector3(.22f, .85f, .22f), body, rot + sw * .6f);
-            DrawBox(Local(.78f, 1.85f, .55f), new Vector3(.35f, .35f, 2.2f), accent, rot);
+            Vector3 L(float x, float y, float z) => Vector3.Transform(new Vector3(x, y, z), yaw) + p;
+            float sw = (float)Math.Sin(walk) * .5f;
+            DrawBox(L(0, 1.45f, 0), new Vector3(.8f, 1f, .5f), _wallTex, body, rot);
+            DrawBox(L(0, 1.55f, 0), new Vector3(.82f, .12f, .52f), _wallTex, accent, rot);
+            DrawSphere(L(0, 2.2f, 0), .62f, new Color(216, 184, 154));
+            DrawBox(L(-.24f, .7f, sw * .3f), new Vector3(.26f, .95f, .26f), _wallTex, new Color(42, 53, 64), rot + sw);
+            DrawBox(L(.24f, .7f, -sw * .3f), new Vector3(.26f, .95f, .26f), _wallTex, new Color(42, 53, 64), rot - sw);
+            DrawBox(L(-.55f, 1.8f, -sw * .2f), new Vector3(.22f, .85f, .22f), _wallTex, body, rot - sw * .6f);
+            DrawBox(L(.55f, 1.8f, sw * .2f), new Vector3(.22f, .85f, .22f), _wallTex, body, rot + sw * .6f);
+            DrawBox(L(.7f, 1.55f, .55f), new Vector3(.28f, .28f, 1.5f), _wallTex, accent, rot);
+        }
+
+        private void RefreshHud(bool force = false)
+        {
+            string s = $"HP {_hp:0}     AMMO {_mag} / {_reserve}     KILLS {_kills}     WASD MOVE   SHIFT SPRINT   RMB AIM   R RELOAD   ESC EXIT";
+            if (!force && s == _hudText) return;
+            _hudText = s;
+            using var bmp = new System.Drawing.Bitmap(1280, 36);
+            using var gr = System.Drawing.Graphics.FromImage(bmp);
+            gr.Clear(System.Drawing.Color.Transparent);
+            using var font = new System.Drawing.Font("Arial Narrow", 18f, System.Drawing.FontStyle.Bold);
+            using var brush = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(236, 232, 225));
+            gr.DrawString(s, font, brush, 20, 5);
+            using var ms = new MemoryStream();
+            bmp.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
+            ms.Position = 0;
+            var old = _hudTex;
+            _hudTex = Texture2D.FromStream(GraphicsDevice, ms);
+            old?.Dispose();
+        }
+
+        private Texture2D TextTex(string text, int size, Color color, bool bold = true)
+        {
+            string key = text + "|" + size + "|" + (bold ? "b" : "r") + "|" + color.A + color.R + color.G + color.B;
+            if (_texts.TryGetValue(key, out var found)) return found;
+            int w = Math.Max(16, text.Length * (size + 2) + 16);
+            using var bmp = new System.Drawing.Bitmap(w, size + 16);
+            using var gr = System.Drawing.Graphics.FromImage(bmp);
+            gr.Clear(System.Drawing.Color.Transparent);
+            using var font = new System.Drawing.Font("Arial Narrow", size, bold ? System.Drawing.FontStyle.Bold : System.Drawing.FontStyle.Regular);
+            using var brush = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(color.A, color.R, color.G, color.B));
+            gr.DrawString(text, font, brush, 8, 4);
+            using var ms = new MemoryStream();
+            bmp.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
+            ms.Position = 0;
+            var tex = Texture2D.FromStream(GraphicsDevice, ms);
+            _texts[key] = tex;
+            return tex;
+        }
+
+        private bool Clicked(XnaRectangle r, MouseState ms)
+            => ms.LeftButton == ButtonState.Pressed && _prevMouse.LeftButton == ButtonState.Released &&
+               ms.X >= r.X && ms.X < r.Right && ms.Y >= r.Y && ms.Y < r.Bottom;
+
+        private void DrawButton(string text, XnaRectangle r, MouseState ms, Color accent)
+        {
+            bool hover = ms.X >= r.X && ms.X < r.Right && ms.Y >= r.Y && ms.Y < r.Bottom;
+            var bg = hover ? new Color((int)accent.R, (int)accent.G, (int)accent.B, 235) : new Color(12, 20, 29, 215);
+            _batch.Draw(_pixel, r, bg);
+            _batch.Draw(_pixel, new XnaRectangle(r.X, r.Y, r.Width, 2), accent);
+            _batch.Draw(_pixel, new XnaRectangle(r.X, r.Bottom - 2, r.Width, 2), accent);
+            _batch.Draw(_pixel, new XnaRectangle(r.X, r.Y, 2, r.Height), accent);
+            _batch.Draw(_pixel, new XnaRectangle(r.Right - 2, r.Y, 2, r.Height), accent);
+            var t = TextTex(text, 13, hover ? new Color(9, 15, 22) : new Color(236, 232, 225));
+            _batch.Draw(t, new Vector2(r.X + (r.Width - t.Width) / 2, r.Y + (r.Height - t.Height) / 2), Color.White);
+        }
+
+        protected override void LoadContent()
+        {
+            _batch = new SpriteBatch(GraphicsDevice);
+            _effect = new BasicEffect(GraphicsDevice)
+            {
+                LightingEnabled = true,
+                VertexColorEnabled = false,
+                AmbientLightColor = new Vector3(.55f, .6f, .68f),
+                DiffuseColor = Vector3.One,
+                SpecularColor = new Vector3(.18f),
+                SpecularPower = 32f,
+                FogEnabled = true,
+                FogColor = new Color(15, 25, 35).ToVector3(),
+                FogStart = 24f,
+                FogEnd = 70f
+            };
+            _effect.DirectionalLight0.Enabled = true;
+            _effect.DirectionalLight0.Direction = new Vector3(-.4f, -1f, -.3f);
+            _effect.DirectionalLight0.DiffuseColor = new Vector3(.85f, .88f, .95f);
+            _effect.DirectionalLight1.Enabled = true;
+            _effect.DirectionalLight1.Direction = new Vector3(.6f, -.7f, .5f);
+            _effect.DirectionalLight1.DiffuseColor = new Vector3(.3f, .35f, .45f);
+            base.LoadContent();
         }
 
         protected override void Draw(GameTime gameTime)
         {
             GraphicsDevice.Clear(new Color(15, 25, 35));
             _effect.View = _view; _effect.Projection = _proj;
-            DrawBox(new Vector3(0, -0.1f, 0), new Vector3(80, .2f, 80), new Color(24, 35, 47));
-            foreach (var b in _walls) DrawBox(b.C, b.S, b.S.Y > 2 ? new Color(42, 55, 66) : new Color(58, 44, 38));
-            DrawPerson(_player, _playerRot, new Color(236, 232, 225), new Color(255, 70, 85));
-            foreach (var e in _enemies) DrawPerson(e.Pos, e.Rot, new Color(255, 70, 85), new Color(122, 16, 28));
-            foreach (var r in _remotes) DrawPerson(r.Pos, r.Rot, new Color(77, 201, 240), new Color(42, 143, 181));
-            foreach (var b in _bullets) DrawSphere(b.Pos, .44f, new Color(245, 197, 66));
-            RefreshHud();
-            _batch.Begin();
-            _batch.Draw(_hudTex, new Microsoft.Xna.Framework.Rectangle(0, 22, 1280, 34), Color.White);
-            _batch.End();
+            _effect.TextureEnabled = true;
+
+            // Ground
+            DrawMesh(_plane, _planeIdx, _planeTris,
+                Matrix.CreateScale(80, 1, 80) * Matrix.CreateTranslation(0, 0, 0), _floorTex, Color.White);
+
+            // Level geometry
+            foreach (var b in _solids)
+                DrawBox(b.C, b.S, b.Surface == 2 ? _crateTex :
+                        b.Surface == 3 ? _crateTex : _wallTex, Color.White);
+
+            // Fighters and remotes
+            foreach (var e in _enemies)
+                DrawPerson(e.Pos, e.Rot, new Color(255, 70, 85), new Color(120, 18, 30), e.Walk);
+            foreach (var r in _remotes)
+                DrawPerson(r.Pos, r.Rot, new Color(77, 201, 240), new Color(30, 120, 160), 0);
+
+            // Tracers, particles and muzzle light
+            foreach (var b in _bullets) DrawSphere(b.Pos, b.Friendly ? .18f : .4f, new Color(255, 214, 110));
+            foreach (var p in _particles) DrawSphere(p.Pos, p.Size, p.Color);
+
+            DrawViewmodel();
+            DrawHud();
             base.Draw(gameTime);
+        }
+
+        // First-person weapon model, rendered with its own near projection after clearing depth.
+        private void DrawViewmodel()
+        {
+            GraphicsDevice.Clear(ClearOptions.DepthBuffer, Color.Black, 1f, 0);
+            var eye = EyePos;
+            var look = eye + Forward;
+            var vmView = Matrix.Identity;
+            var vmProj = Matrix.CreatePerspectiveFieldOfView(MathHelper.ToRadians(58),
+                GraphicsDevice.Viewport.AspectRatio, .01f, 12f);
+            _effect.View = vmView; _effect.Projection = vmProj;
+            _effect.FogEnabled = false;
+
+            float kick = _recoil * .35f;
+            float sway = _bob;
+            var basePos = new Vector3(.38f - _ads * .22f, -.32f + _ads * .14f - sway, -1.35f + kick * .25f);
+            var rotY = new Vector3(-.12f - kick * .25f, .14f - _ads * .06f, -.05f - _ads * .03f);
+            var world = Matrix.CreateFromYawPitchRoll(rotY.Y, rotY.X, rotY.Z) *
+                        Matrix.CreateTranslation(basePos);
+            DrawMesh(_cube, _cubeIdx, _cubeTris, world * Matrix.CreateScale(.035f, .042f, .18f) * Matrix.CreateTranslation(0, 0, -.02f), _wallTex, new Color(130, 140, 155));
+            DrawMesh(_cube, _cubeIdx, _cubeTris, world * Matrix.CreateScale(.026f, .032f, .1f) * Matrix.CreateTranslation(0, -.03f, -.06f), _wallTex, new Color(95, 105, 120));
+            DrawMesh(_cube, _cubeIdx, _cubeTris, world * Matrix.CreateScale(.018f, .012f, .07f) * Matrix.CreateTranslation(0, .026f, -.03f), _wallTex, new Color(255, 70, 85));
+
+            DrawMesh(_cube, _cubeIdx, _cubeTris, world * Matrix.CreateScale(.022f, .055f, .035f) * Matrix.CreateTranslation(.05f, -.06f, 0f), _wallTex, new Color(35, 40, 48));
+
+
+
+            if (_reloadT > 0)
+            {
+                float t = 1f - _reloadT / 1.35f;
+                float drop = (float)Math.Sin(t * Math.PI) * .35f;
+                var rw = world * Matrix.CreateTranslation(0, -drop, 0) * Matrix.CreateRotationZ(t * .9f);
+                DrawMesh(_cube, _cubeIdx, _cubeTris, rw * Matrix.CreateScale(.1f, .12f, .22f), _crateTex, new Color(245, 197, 66));
+            }
+            if (_muzzleFlash > 0)
+                DrawSphere(look + Forward * .3f + new Vector3(0, -.08f, 0), .35f, new Color(255, 220, 120));
+
+            _effect.FogEnabled = true;
+        }
+
+        private void DrawHud()
+        {
+            RefreshHud();
+            var ms = Mouse.GetState();
+            var red = new Color(255, 70, 85);
+            _batch.Begin();
+
+            _batch.Draw(_pixel, new XnaRectangle(0, 18, 1280, 36), new Color(9, 15, 22, 190));
+            _batch.Draw(_pixel, new XnaRectangle(0, 18, 1280, 2), red);
+            _batch.Draw(_hudTex, new XnaRectangle(20, 22, 1000, 30), Color.White);
+            DrawButton("ESC  EXIT", BtnExit, ms, red);
+            DrawButton("T  CHAT", BtnChat, ms, new Color(77, 201, 240));
+            DrawButton("TAB  SCORE", BtnScore, ms, new Color(245, 197, 66));
+
+            int cx = GraphicsDevice.Viewport.Width / 2, cy = GraphicsDevice.Viewport.Height / 2;
+            int gap = 6 + (int)(_ads * 4 + _recoil * 10), len = 12, w = 2;
+            Color rc = _hitFlash > 0 ? red : new Color(236, 232, 225, 235);
+            _batch.Draw(_pixel, new XnaRectangle(cx - gap - len, cy - w / 2, len, w), rc);
+            _batch.Draw(_pixel, new XnaRectangle(cx + gap, cy - w / 2, len, w), rc);
+            _batch.Draw(_pixel, new XnaRectangle(cx - w / 2, cy - gap - len, w, len), rc);
+            _batch.Draw(_pixel, new XnaRectangle(cx - w / 2, cy + gap, w, len), rc);
+            _batch.Draw(_pixel, new XnaRectangle(cx - 1, cy - 1, 3, 3), rc);
+            if (_hitFlash > 0)
+            {
+                _batch.Draw(_pixel, new XnaRectangle(cx - 12, cy - 12, 24, 2), red);
+                _batch.Draw(_pixel, new XnaRectangle(cx - 12, cy + 10, 24, 2), red);
+                _batch.Draw(_pixel, new XnaRectangle(cx - 12, cy - 12, 2, 24), red);
+                _batch.Draw(_pixel, new XnaRectangle(cx + 10, cy - 12, 2, 24), red);
+            }
+
+            _batch.Draw(_pixel, new XnaRectangle(20, 640, 300, 46), new Color(9, 15, 22, 200));
+            _batch.Draw(_pixel, new XnaRectangle(20, 640, 300, 2), red);
+            var hpTex = TextTex($"HP  {_hp:0}", 20, Color.White);
+            _batch.Draw(hpTex, new Vector2(34, 650), Color.White);
+            _batch.Draw(_pixel, new XnaRectangle(120, 654, 185, 10), new Color(60, 70, 80));
+            _batch.Draw(_pixel, new XnaRectangle(120, 654, (int)(185 * _hp / 100f), 10), red);
+            var ammo = TextTex($"{_mag} / {_reserve}", 22, Color.White);
+            _batch.Draw(ammo, new Vector2(1090, 636), Color.White);
+
+            if (_feedT > 0)
+            {
+                var feed = TextTex(_feedText, 18, new Color(245, 197, 66));
+                _batch.Draw(feed, new Vector2(cx - feed.Width / 2, cy + 60), Color.White);
+            }
+            if (_hurtFlash > 0)
+                _batch.Draw(_pixel, new XnaRectangle(0, 0, 1280, 720), new Color(255, 40, 55, (int)(_hurtFlash * 90)));
+
+            if (_chatOpen)
+            {
+                _batch.Draw(_pixel, new XnaRectangle(20, 470, 420, 150), new Color(9, 15, 22, 220));
+                _batch.Draw(_pixel, new XnaRectangle(20, 470, 420, 2), new Color(77, 201, 240));
+                _batch.Draw(TextTex("CHAT  -  press T to close", 15, new Color(136, 151, 159)), new Vector2(36, 484), Color.White);
+            }
+            if (_scoreOpen)
+            {
+                _batch.Draw(_pixel, new XnaRectangle(360, 120, 560, 300), new Color(9, 15, 22, 230));
+                _batch.Draw(_pixel, new XnaRectangle(360, 120, 560, 3), red);
+                _batch.Draw(TextTex("MATCH DETAILS", 24, red), new Vector2(380, 140), Color.White);
+                _batch.Draw(TextTex($"PLAYER     KILLS {_kills}     HP {_hp:0}", 17, Color.White), new Vector2(380, 190), Color.White);
+            }
+
+            if (_over)
+            {
+                _batch.Draw(_pixel, new XnaRectangle(0, 0, 1280, 720), new Color(9, 15, 22, 205));
+                var over = TextTex("MATCH OVER", 48, red);
+                _batch.Draw(over, new Vector2(640 - over.Width / 2, 280), Color.White);
+                var stats = TextTex($"KILLS  {_kills}     SHOTS  {_shotsFired}", 20, Color.White);
+                _batch.Draw(stats, new Vector2(640 - stats.Width / 2, 344), Color.White);
+                DrawButton("PLAY AGAIN", BtnAgain, ms, red);
+                DrawButton("QUIT TO LOBBY", BtnLobby, ms, new Color(136, 151, 159));
+            }
+            _batch.End();
         }
     }
 }
