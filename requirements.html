@@ -10,46 +10,48 @@
 <header class="topbar"><div class="brand"><span class="logo">D</span> DEADZONE<span style="color:var(--red)">3D</span></div>
 <nav><a class="tablink" href="index.html">DOWNLOAD</a><a class="tablink active" href="requirements.html">REQUIREMENTS</a><a class="tablink" href="privacy.html">PRIVACY</a><a class="tablink" href="terms.html">TERMS</a><a class="tablink" href="releases.html">RELEASES</a></nav></header>
 <main>
-<p class="hint">Last updated: 2026-11-28 | Lume Studio INC | Deadzone3D v1.2.6</p>
+<p class="hint">Last updated: 2026-11-29 | Lume Studio INC | Deadzone3D v1.2.6</p>
 
 <h2 class="lead">System Requirements</h2>
-<p class="lead">Deadzone3D is a top-down 3D shooter built with Three.js (WebGL 2) and packaged with Electron 45 on Windows x64. A software renderer (SwiftShader) is bundled and is used automatically when no GPU is available.</p>
+<p class="lead">Deadzone3D is a C# WinForms application with a 3D arena rendered by the MonoGame engine (DirectX 11). The .NET runtime is bundled in the installer — no extra runtime is required.</p>
 
 <div class="card"><div class="row"><span class="key">Minimum (playable)</span><span class="value">Windows PC</span></div>
 <p class="hint"><b>OS:</b> Windows 10 64-bit (version 1903 or newer) or Windows 11.</p>
-<p class="hint"><b>CPU:</b> Dual-core 1.6 GHz (Intel Core i3 / AMD Ryzen 3 or equivalent). Software rendering needs a stronger CPU; integrated graphics are recommended.</p>
-<p class="hint"><b>RAM:</b> 4 GB free.</p>
-<p class="hint"><b>Graphics:</b> WebGL 2 capable adapter, or the included SwiftShader software fallback. Tested at 1280×720 with software rendering at ~33 FPS.</p>
-<p class="hint"><b>DirectX:</b> DirectX 11 runtime (included with Windows 10/11).</p>
-<p class="hint"><b>Extra runtime:</b> None — Chromium, Node and Three.js are bundled in the executable. .NET is not required.</p>
+<p class="hint"><b>CPU:</b> Dual-core 1.6 GHz or better — Intel Core i3 / AMD Ryzen 3 / equivalent.</p>
+<p class="hint"><b>Memory (RAM):</b> 4 GB free.</p>
+<p class="hint"><b>GPU:</b> DirectX 11 compatible graphics adapter with 1 GB VRAM, or modern integrated graphics (Intel HD 620 / AMD Vega 3 or newer).</p>
+<p class="hint"><b>Storage:</b> 175 MB installed (measured, including bundled .NET runtime) plus 200 MB free for updates and local profile data.</p>
+<p class="hint"><b>DirectX:</b> DirectX 11 runtime — included with Windows 10/11. On older systems install the DirectX End-User Runtime.</p>
+<p class="hint"><b>Extra runtime:</b> None. .NET 8, MonoGame and all libraries are bundled in the executable folder.</p>
 <p class="hint"><b>Display:</b> 1280 × 720 or larger, 16:9.</p>
 <p class="hint"><b>Input:</b> Keyboard and mouse.</p></div>
 
 <div class="card"><div class="row"><span class="key">Recommended</span><span class="value">Smooth 3D</span></div>
-<p class="hint"><b>CPU:</b> Quad-core 3.0 GHz (Intel Core i5 / AMD Ryzen 5 or better).</p>
-<p class="hint"><b>RAM:</b> 8 GB or more.</p>
-<p class="hint"><b>GPU:</b> Dedicated or modern integrated GPU with WebGL 2 for hardware acceleration.</p>
-<p class="hint"><b>Storage:</b> ~300 MB installed plus room for updates and profile data.</p>
-<p class="hint"><b>Display:</b> 1920 × 1080 or higher.</p>
-<p class="hint"><b>Network:</b> Broadband connection for Google sign-in, friends, chat, matchmaking and cross-play. Guest mode works offline.</p></div>
+<p class="hint"><b>OS:</b> Windows 11 64-bit.</p>
+<p class="hint"><b>CPU:</b> Quad-core 3.0 GHz or better — Intel Core i5-8400 / AMD Ryzen 5 2600 / equivalent.</p>
+<p class="hint"><b>Memory (RAM):</b> 8 GB or more.</p>
+<p class="hint"><b>GPU recommended:</b> Dedicated GPU with 2 GB VRAM or more — NVIDIA GTX 1050 / AMD RX 560 / Intel Arc / equivalent, DirectX 11 or 12.</p>
+<p class="hint"><b>Storage:</b> 1 GB free on an SSD (room for updates, profile data and future content).</p>
+<p class="hint"><b>Display:</b> 1920 × 1080 or higher, 60 Hz.</p>
+<p class="hint"><b>Network:</b> Broadband connection for Google sign-in, friends, chat, matchmaking and cross-play. Guest/offline play needs no network.</p></div>
 
 <div class="card"><div class="row"><span class="key">Actual download sizes</span><span class="value">Measured</span></div>
-<p class="hint"><b>Windows installer:</b> <span style="color:#f2c846">DeadzoneSetup_v1.2.6.exe</span> — 111.6 MB (117,005,990 bytes), LZMA2 compressed.</p>
-<p class="hint"><b>Installed game folder:</b> about 300 MB (Electron runtime + Chromium + Three.js bundle).</p>
+<p class="hint"><b>Windows installer:</b> <span style="color:#f2c846">DeadzoneSetup_v1.2.6.exe</span> — 53.1 MB (55,701,802 bytes), LZMA2 compressed.</p>
+<p class="hint"><b>Installed game folder:</b> 175.2 MB (520 files) — includes .NET 8 runtime, MonoGame, the WinForms UI and the 3D arena.</p>
 <p class="hint"><b>Android APK:</b> <span style="color:#f2c846">Deadzone2D.apk</span> — 4.35 MB (4,556,730 bytes), Android 6.0+ (API 23), landscape.</p></div>
 
-<div class="card"><div class="row"><span class="key">Paths and installation</span><span class="value">Per-user</span></div>
-<p class="hint">Installer runs without administrator rights and installs to <span style="color:#f2c846">%LOCALAPPDATA%\Deadzone3D</span>. The executable is <span style="color:#f2c846">Deadzone3D.exe</span>. Shortcuts are created in the Start Menu and on the desktop.</p>
-<p class="hint">Preferences (equipped weapon, skins, icons, banners, language, FPS/performance settings) are stored in <span style="color:#f2c846">%LOCALAPPDATA%\Deadzone3D</span> via browser local storage and survive updates. No passwords are stored locally.</p></div>
+<div class="card"><div class="row"><span class="key">Installation & paths</span><span class="value">Per-user</span></div>
+<p class="hint">The installer runs without administrator rights and installs to <span style="color:#f2c846">%LOCALAPPDATA%\Deadzone3D</span>. The executable is <span style="color:#f2c846">Deadzone3DApp.exe</span>. Shortcuts are created in the Start Menu and on the desktop.</p>
+<p class="hint">Local data, settings and configuration files are kept in the install folder and in <span style="color:#f2c846">%LOCALAPPDATA%\Deadzone3D</span> for user-specific files (accounts, chat, notifications, admin, shop). They survive updates. No passwords are stored in the public repository.</p></div>
 
 <div class="card"><div class="row"><span class="key">Online server</span><span class="value">Node.js 20+</span></div>
-<p class="hint">The public server runs at <b>https://deadzone2d.onrender.com</b>. It provides accounts, sessions, friends, chat, matchmaking and cross-play pairing. The game connects automatically; no API key or URL configuration is needed.</p>
+<p class="hint">The public server runs at <b>https://deadzone2d.onrender.com</b>. It provides accounts, sessions, Google sign-in verification, friends, chat, matchmaking and cross-play pairing. The game connects automatically; no API key or URL configuration is needed.</p>
 <p class="hint">For self-hosting, run <span style="color:#f2c846">npm install</span> and <span style="color:#f2c846">npm start</span>. The server listens on port 3000 by default (or the PORT environment variable) and stores data in <span style="color:#f2c846">data/server.json</span>.</p></div>
 
 <div class="card"><div class="row"><span class="key">Controls</span><span class="value">Keyboard + mouse</span></div>
-<p class="hint"><b>WASD / arrows</b> move · <b>Mouse</b> aim · <b>Left click</b> fire · <b>R</b> reload · <b>Shift</b> sprint · <b>Esc</b> pause · <b>T</b> chat · <b>Tab</b> scoreboard · <b>Ctrl+Shift+P</b> admin console.</p></div>
+<p class="hint"><b>WASD / arrows</b> move · <b>Mouse</b> aim · <b>Left click</b> fire · <b>R</b> reload · <b>Shift</b> sprint · <b>Esc</b> leave arena · <b>T</b> chat · <b>Tab</b> scoreboard · <b>Ctrl+Shift+P</b> admin console.</p></div>
 
 <div class="card"><div class="row"><span class="key">Need help?</span><span class="value">Open an issue</span></div>
-<p class="hint">If the game fails to start, check that your graphics driver supports WebGL 2 and that you are running the x64 build: <a style="color:#f2c846" href="https://github.com/Thebritsbr/Deadzone3D/issues">github.com/Thebritsbr/Deadzone3D/issues</a>.</p></div>
+<p class="hint">If the arena fails to start, make sure your graphics driver supports DirectX 11 and that you are running the x64 build: <a style="color:#f2c846" href="https://github.com/Thebritsbr/Deadzone3D/issues">github.com/Thebritsbr/Deadzone3D/issues</a>.</p></div>
 </main>
 </body></html>
