@@ -1,0 +1,6 @@
+{
+  "Enabled": true,
+  "ServerUrl": "https://thebritsbr.github.io/Deadzone3D/update.json",
+  "Notes": "Next Update for Deadzone",
+  "Files": ["Deadzone3DApp.exe", "Deadzone3DApp.dll", "Deadzone3DApp.deps.json", "Deadzone3DApp.runtimeconfig.json"]
+}
