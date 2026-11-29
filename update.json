@@ -2,7 +2,7 @@
     "Files":  [
                   "Deadzone3DApp.exe"
               ],
-    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.8/DeadzoneSetup_v1.2.8.exe",
-    "Version":  "1.2.8",
-    "Notes":  "v1.2.8 - first-person 3D arena: textured map, animated viewmodel, ADS, muzzle flash, sounds, HUD buttons and online relay"
+    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.9/DeadzoneSetup_v1.2.9.exe",
+    "Version":  "1.2.9",
+    "Notes":  "v1.2.9 - inverted camera fixed, clear spawn, brighter textured map/weapon, minimap, loading screen, training zone with bots and weapon loadout window, darker icon"
 }
