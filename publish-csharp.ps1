@@ -33,6 +33,9 @@ foreach ($f in @('index.html', 'requirements.html', 'privacy.html', 'terms.html'
     Write-NoBom $p $t
   }
 }
+$srv = Join-Path $root 'server.mjs'
+if (Test-Path $srv) { $t = [IO.File]::ReadAllText($srv, [Text.Encoding]::UTF8).Replace("'$old'", "'$new'"); Write-NoBom $srv $t }
+
 $appinfo = Join-Path $root 'CSharp\Config\AppInfo.json'
 if (Test-Path $appinfo) { $t = [IO.File]::ReadAllText($appinfo, [Text.Encoding]::UTF8).Replace($old, $new); Write-NoBom $appinfo $t }
 
@@ -45,7 +48,7 @@ Pop-Location
 # Real credentials are injected from user profile only — never committed.
 foreach ($pair in @(@('Google.json'), @('Mail.json'))) {
   $name = $pair[0]
-  $src = @((Join-Path $env:LOCALAPPDATA "Deadzone3D\$name"), (Join-Path $env:LOCALAPPDATA "Deadzone2D\$name")) | Where-Object { Test-Path $_ } | Select-Object -First 1
+  $src = @((Join-Path $env:LOCALAPPDATA "Deadzone3D\$name"), (Join-Path $env:LOCALAPPDATA "Deadzone2D\$name"), (Join-Path 'C:\Users\pc\OneDrive\Desktop\DeadzoneAPS\Deadzone2D\DeadzoneWin\App\Config' $name)) | Where-Object { Test-Path $_ } | Select-Object -First 1
   if ($src) { Copy-Item -LiteralPath $src -Destination (Join-Path $out "Config\$name") -Force; "injected $name" }
 }
 
