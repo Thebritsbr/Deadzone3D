@@ -190,6 +190,8 @@ namespace Deadzone2D
         private readonly List<(string Id, string Nick)> _onlineRequests = new();
         private readonly List<string> _matchPlayers = new();
         private readonly List<string> _matchNetIds = new();
+        private Thread? _arenaThread;
+        private Arena3DGame? _arenaGame;
         private readonly List<int> _matchTeams = new();
         private float _netSendTimer, _netShotTimer;
         private bool _queueing;
@@ -270,12 +272,21 @@ namespace Deadzone2D
         private readonly Dictionary<string, Image?> _imgs = new();
         private Bitmap? _bgCache;
 
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            try { _arenaGame?.Exit(); } catch { }
+            try { _arenaThread?.Join(1500); } catch { }
+            try { if (_tray != null) { _tray.Visible = false; _tray.Dispose(); } } catch { }
+            base.OnFormClosing(e);
+            Application.Exit();
+        }
+
         public MainForm()
         {
             try { Icon = new Icon(Path.Combine(_appDir, "Assets", "DeadzoneIcon.ico")); } catch { }
             try
             {
-                _tray = new NotifyIcon { Icon = Icon, Text = "Deadzone2D", Visible = true };
+                _tray = new NotifyIcon { Icon = Icon, Text = "Deadzone3D", Visible = true };
                 _tray.DoubleClick += (s, e) => { Show(); WindowState = FormWindowState.Normal; Activate(); };
             }
             catch { }
@@ -738,14 +749,16 @@ namespace Deadzone2D
                 });
 
             Hide();
-            var t = new Thread(() =>
+            _arenaThread = new Thread(() =>
             {
                 using var arena = new Arena3DGame(opts);
+                _arenaGame = arena;
                 arena.Run();
+                _arenaGame = null;
                 try { BeginInvoke((Action)BackToLobby); } catch { }
             });
-            t.IsBackground = false;
-            t.Start();
+            _arenaThread.IsBackground = true;
+            _arenaThread.Start();
             return;
 
 #pragma warning disable CS0162

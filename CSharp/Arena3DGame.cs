@@ -56,24 +56,29 @@ namespace Deadzone2D
         private bool _chatOpen, _scoreOpen, _training, _loadoutOpen, _loading = true, _mouseLocked = true;
         private float _loadingT = 1.8f;
         private int _weaponIndex;
-        private readonly (string Name, int Damage, int Mag, float Fire, Color Color)[] _weapons =
+        private readonly (string Name, int Damage, int Mag, float Fire, Color Color, string Kind)[] _weapons =
         {
-            ("GLOCK-18", 26, 12, .17f, new Color(255, 70, 85)),
-            ("MP40", 18, 32, .085f, new Color(255, 205, 120)),
-            ("AK-47", 33, 30, .12f, new Color(245, 166, 92)),
-            ("AWM", 90, 5, 1.25f, new Color(150, 235, 255)),
-            ("MINI UZI", 15, 32, .06f, new Color(255, 220, 140))
+            ("GLOCK-18", 26, 12, .17f, new Color(255, 70, 85), "pistol"),
+            ("MP40", 18, 32, .085f, new Color(255, 205, 120), "smg"),
+            ("AK-47", 33, 30, .12f, new Color(245, 166, 92), "rifle"),
+            ("AWM", 90, 5, 1.25f, new Color(150, 235, 255), "sniper"),
+            ("MINI UZI", 15, 32, .06f, new Color(255, 220, 140), "uzi")
         };
         private readonly Dictionary<string, Texture2D> _texts = new();
 
-        private static readonly XnaRectangle BtnExit = new(1090, 22, 170, 34);
-        private static readonly XnaRectangle BtnChat = new(1090, 64, 170, 34);
-        private static readonly XnaRectangle BtnScore = new(1090, 106, 170, 34);
-        private static readonly XnaRectangle BtnAgain = new(420, 396, 200, 56);
-        private static readonly XnaRectangle BtnLobby = new(660, 396, 200, 56);
-        private static readonly XnaRectangle BtnTrain = new(1090, 148, 170, 34);
-        private static readonly XnaRectangle BtnLoadout = new(1090, 190, 170, 34);
-        private static readonly XnaRectangle LoadoutPanel = new(400, 130, 480, 430);
+
+
+
+        private int W => GraphicsDevice.Viewport.Width;
+        private int H => GraphicsDevice.Viewport.Height;
+        private XnaRectangle ExitBtn => new(W - 190, 22, 170, 34);
+        private XnaRectangle ChatBtn => new(W - 190, 64, 170, 34);
+        private XnaRectangle ScoreBtn => new(W - 190, 106, 170, 34);
+        private XnaRectangle TrainBtn => new(W - 190, 148, 170, 34);
+        private XnaRectangle LoadoutBtn => new(W - 190, 190, 170, 34);
+        private XnaRectangle AgainBtn => new(W / 2 - 220, H / 2 + 40, 200, 56);
+        private XnaRectangle LobbyBtn => new(W / 2 + 20, H / 2 + 40, 200, 56);
+        private XnaRectangle LoadoutPanel => new(W / 2 - 240, H / 2 - 215, 480, 430);
 
         private const float Eye = 1.72f;
         private static readonly Vector3 ArenaMin = new(-22, 0, -22), ArenaMax = new(22, 0, 22);
@@ -85,10 +90,11 @@ namespace Deadzone2D
             Exiting += (_s, _e) => HandleExit();
             foreach (var r in _options.Remotes)
                 _remotes.Add(new RemoteFighter { Id = r.Id, Pos = new Vector3(-18, 0, -18) });
+            var screen = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
             _gfx = new GraphicsDeviceManager(this)
             {
-                PreferredBackBufferWidth = 1280,
-                PreferredBackBufferHeight = 720,
+                PreferredBackBufferWidth = screen.Width,
+                PreferredBackBufferHeight = screen.Height,
                 PreferMultiSampling = true
             };
             IsMouseVisible = false;
@@ -98,6 +104,12 @@ namespace Deadzone2D
 
         protected override void Initialize()
         {
+            try
+            {
+                Window.IsBorderless = true;
+                Window.Position = Microsoft.Xna.Framework.Point.Zero;
+            }
+            catch { }
             BuildMeshes();
             BuildTextures();
             BuildSounds();
@@ -202,11 +214,11 @@ namespace Deadzone2D
             });
             _wallTex = MakeTexture(128, (x, y) =>
             {
-                int row = y / 16, off = (row % 2) * 16;
-                bool mortar = y % 16 < 2 || (x + off) % 32 < 2;
-                int brick = ((row * 7 + ((x + off) / 32) * 5) % 5) * 9;
-                if (mortar) return System.Drawing.Color.FromArgb(52, 62, 76);
-                return System.Drawing.Color.FromArgb(112 + brick, 122 + brick, 138 + brick);
+                // Smooth concrete panels with a soft vertical seam and fine grain.
+                bool seam = x % 64 < 2 || y % 64 < 2;
+                int grain = ((x * 17 + y * 31) % 7) - 3;
+                int c = seam ? 70 + grain : 104 + grain;
+                return System.Drawing.Color.FromArgb(c, c + 6, c + 14);
             });
             _crateTex = MakeTexture(64, (x, y) =>
             {
@@ -354,11 +366,11 @@ namespace Deadzone2D
             if (_prevKeys.IsKeyUp(Keys.Tab)) _scoreOpen = false;
 
             var ms = Mouse.GetState();
-            if (Clicked(BtnExit, ms)) { Exit(); return; }
-            if (Clicked(BtnChat, ms)) _chatOpen = !_chatOpen;
-            if (Clicked(BtnScore, ms)) _scoreOpen = !_scoreOpen;
-            if (Clicked(BtnTrain, ms)) { _training = !_training; Reset(); }
-            if (Clicked(BtnLoadout, ms)) _loadoutOpen = !_loadoutOpen;
+            if (Clicked(ExitBtn, ms)) { Exit(); return; }
+            if (Clicked(ChatBtn, ms)) _chatOpen = !_chatOpen;
+            if (Clicked(ScoreBtn, ms)) _scoreOpen = !_scoreOpen;
+            if (Clicked(TrainBtn, ms)) { _training = !_training; Reset(); }
+            if (Clicked(LoadoutBtn, ms)) _loadoutOpen = !_loadoutOpen;
             if (_loadoutOpen)
             {
                 for (int i = 0; i < _weapons.Length; i++)
@@ -374,8 +386,8 @@ namespace Deadzone2D
             }
             if (_over)
             {
-                if (kb.IsKeyDown(Keys.Enter) || kb.IsKeyDown(Keys.R) || Clicked(BtnAgain, ms)) Reset();
-                else if (Clicked(BtnLobby, ms)) Exit();
+                if (kb.IsKeyDown(Keys.Enter) || kb.IsKeyDown(Keys.R) || Clicked(AgainBtn, ms)) Reset();
+                else if (Clicked(LobbyBtn, ms)) Exit();
                 _prevMouse = ms; _prevKeys = kb;
                 base.Update(gameTime); return;
             }
@@ -688,6 +700,8 @@ namespace Deadzone2D
 
         protected override void LoadContent()
         {
+            // Procedural meshes have mixed winding; drawing both faces keeps models solid.
+            GraphicsDevice.RasterizerState = RasterizerState.CullNone;
             _batch = new SpriteBatch(GraphicsDevice);
             _effect = new BasicEffect(GraphicsDevice)
             {
@@ -759,11 +773,34 @@ namespace Deadzone2D
             var rotY = new Vector3(-.12f - kick * .25f, .14f - _ads * .06f, -.05f - _ads * .03f);
             var world = Matrix.CreateFromYawPitchRoll(rotY.Y, rotY.X, rotY.Z) *
                         Matrix.CreateTranslation(basePos);
-            DrawMesh(_cube, _cubeIdx, _cubeTris, world * Matrix.CreateScale(.035f, .042f, .18f) * Matrix.CreateTranslation(0, 0, -.02f), _wallTex, new Color(130, 140, 155));
-            DrawMesh(_cube, _cubeIdx, _cubeTris, world * Matrix.CreateScale(.026f, .032f, .1f) * Matrix.CreateTranslation(0, -.03f, -.06f), _wallTex, new Color(95, 105, 120));
-            DrawMesh(_cube, _cubeIdx, _cubeTris, world * Matrix.CreateScale(.018f, .012f, .07f) * Matrix.CreateTranslation(0, .026f, -.03f), _wallTex, new Color(255, 70, 85));
+            var weapon = _weapons[_weaponIndex];
+            float len = weapon.Kind switch
+            {
+                "pistol" => .12f, "smg" => .20f, "rifle" => .28f,
+                "sniper" => .38f, "uzi" => .15f, _ => .18f
+            };
+            float wide = weapon.Kind == "rifle" || weapon.Kind == "sniper" ? .042f : .036f;
+            var metal = new Color(128, 136, 150);
+            var dark = new Color(78, 86, 100);
 
-            DrawMesh(_cube, _cubeIdx, _cubeTris, world * Matrix.CreateScale(.022f, .055f, .035f) * Matrix.CreateTranslation(.05f, -.06f, 0f), _wallTex, new Color(35, 40, 48));
+            // Receiver / barrel
+            DrawMesh(_cube, _cubeIdx, _cubeTris, world * Matrix.CreateScale(wide, .045f, len) * Matrix.CreateTranslation(0, 0, -len * .25f), _wallTex, metal);
+            // Handguard on the front half
+            DrawMesh(_cube, _cubeIdx, _cubeTris, world * Matrix.CreateScale(wide * .8f, .038f, len * .35f) * Matrix.CreateTranslation(0, -.01f, -len * .62f), _crateTex, dark);
+            // Grip
+            DrawMesh(_cube, _cubeIdx, _cubeTris, world * Matrix.CreateScale(.026f, .06f, .045f) * Matrix.CreateTranslation(0, -.055f, -len * .12f), _wallTex, dark);
+            // Magazine (longer for SMG / rifle / UZI)
+            float magH = weapon.Kind == "pistol" ? .035f : .075f;
+            DrawMesh(_cube, _cubeIdx, _cubeTris, world * Matrix.CreateScale(.028f, magH, .05f) * Matrix.CreateTranslation(0, -.06f - magH * .35f, -len * .32f), _crateTex, new Color(60, 54, 46));
+            // Accent rail
+            DrawMesh(_cube, _cubeIdx, _cubeTris, world * Matrix.CreateScale(.016f, .01f, len * .55f) * Matrix.CreateTranslation(0, .032f, -len * .3f), _wallTex, weapon.Color);
+            if (weapon.Kind == "sniper")
+            {
+                DrawMesh(_cube, _cubeIdx, _cubeTris, world * Matrix.CreateScale(.026f, .026f, .12f) * Matrix.CreateTranslation(0, .06f, -len * .35f), _wallTex, dark);
+                DrawSphere(new Vector3(.0f, .06f, -1.5f), .02f, new Color(150, 235, 255));
+            }
+            if (weapon.Kind == "pistol" || weapon.Kind == "uzi")
+                DrawMesh(_cube, _cubeIdx, _cubeTris, world * Matrix.CreateScale(.02f, .03f, .08f) * Matrix.CreateTranslation(.03f, -.08f, -len * .2f), _wallTex, dark);
 
 
 
@@ -775,7 +812,7 @@ namespace Deadzone2D
                 DrawMesh(_cube, _cubeIdx, _cubeTris, rw * Matrix.CreateScale(.1f, .12f, .22f), _crateTex, new Color(245, 197, 66));
             }
             if (_muzzleFlash > 0)
-                DrawSphere(look + Forward * .3f + new Vector3(0, -.08f, 0), .35f, new Color(255, 220, 120));
+                DrawSphere(new Vector3(0, .02f, -1.6f), .16f, new Color(255, 220, 120));
 
             _effect.FogEnabled = true;
         }
@@ -787,24 +824,24 @@ namespace Deadzone2D
             var red = new Color(255, 70, 85);
             _batch.Begin();
 
-            _batch.Draw(_pixel, new XnaRectangle(0, 18, 1280, 36), new Color(9, 15, 22, 190));
+            _batch.Draw(_pixel, new XnaRectangle(0, 18, W, 36), new Color(9, 15, 22, 190));
             _batch.Draw(_pixel, new XnaRectangle(0, 18, 1280, 2), red);
-            _batch.Draw(_hudTex, new XnaRectangle(20, 22, 1000, 30), Color.White);
-            DrawButton("ESC  EXIT", BtnExit, ms, red);
-            DrawButton("T  CHAT", BtnChat, ms, new Color(77, 201, 240));
-            DrawButton("TAB  SCORE", BtnScore, ms, new Color(245, 197, 66));
-            DrawButton(_training ? "BOTS: ON" : "TRAINING", BtnTrain, ms,
+            _batch.Draw(_hudTex, new XnaRectangle(20, 22, W - 220, 30), Color.White);
+            DrawButton("ESC  EXIT", ExitBtn, ms, red);
+            DrawButton("T  CHAT", ChatBtn, ms, new Color(77, 201, 240));
+            DrawButton("TAB  SCORE", ScoreBtn, ms, new Color(245, 197, 66));
+            DrawButton(_training ? "BOTS: ON" : "TRAINING", TrainBtn, ms,
                 _training ? new Color(61, 220, 151) : new Color(136, 151, 159));
-            DrawButton("WEAPONS", BtnLoadout, ms, new Color(255, 70, 85));
+            DrawButton("WEAPONS", LoadoutBtn, ms, new Color(255, 70, 85));
 
             if (_loading)
             {
-                _batch.Draw(_pixel, new XnaRectangle(0, 0, 1280, 720), new Color(9, 15, 22, 245));
+                _batch.Draw(_pixel, new XnaRectangle(0, 0, W, H), new Color(9, 15, 22, 245));
                 var lt = TextTex("LOADING ARENA", 42, red);
-                _batch.Draw(lt, new Vector2(640 - lt.Width / 2, 300), Color.White);
+                _batch.Draw(lt, new Vector2(W / 2 - lt.Width / 2, 300), Color.White);
                 float p = 1f - MathHelper.Clamp(_loadingT / 1.8f, 0, 1);
-                _batch.Draw(_pixel, new XnaRectangle(390, 370, 500, 8), new Color(50, 60, 72));
-                _batch.Draw(_pixel, new XnaRectangle(390, 370, (int)(500 * p), 8), red);
+                _batch.Draw(_pixel, new XnaRectangle(W / 2 - 250, 370, 500, 8), new Color(50, 60, 72));
+                _batch.Draw(_pixel, new XnaRectangle(W / 2 - 250, 370, (int)(500 * p), 8), red);
                 _batch.End(); return;
             }
 
@@ -824,14 +861,14 @@ namespace Deadzone2D
                 _batch.Draw(_pixel, new XnaRectangle(cx + 10, cy - 12, 2, 24), red);
             }
 
-            _batch.Draw(_pixel, new XnaRectangle(20, 640, 300, 46), new Color(9, 15, 22, 200));
-            _batch.Draw(_pixel, new XnaRectangle(20, 640, 300, 2), red);
+            _batch.Draw(_pixel, new XnaRectangle(20, H - 80, 300, 46), new Color(9, 15, 22, 200));
+            _batch.Draw(_pixel, new XnaRectangle(20, H - 80, 300, 2), red);
             var hpTex = TextTex($"HP  {_hp:0}", 20, Color.White);
-            _batch.Draw(hpTex, new Vector2(34, 650), Color.White);
-            _batch.Draw(_pixel, new XnaRectangle(120, 654, 185, 10), new Color(60, 70, 80));
-            _batch.Draw(_pixel, new XnaRectangle(120, 654, (int)(185 * _hp / 100f), 10), red);
+            _batch.Draw(hpTex, new Vector2(34, H - 70), Color.White);
+            _batch.Draw(_pixel, new XnaRectangle(120, H - 66, 185, 10), new Color(60, 70, 80));
+            _batch.Draw(_pixel, new XnaRectangle(120, H - 66, (int)(185 * _hp / 100f), 10), red);
             var ammo = TextTex($"{_mag} / {_reserve}", 22, Color.White);
-            _batch.Draw(ammo, new Vector2(1090, 636), Color.White);
+            _batch.Draw(ammo, new Vector2(W - 190, H - 84), Color.White);
 
             if (_feedT > 0)
             {
@@ -839,7 +876,7 @@ namespace Deadzone2D
                 _batch.Draw(feed, new Vector2(cx - feed.Width / 2, cy + 60), Color.White);
             }
             if (_hurtFlash > 0)
-                _batch.Draw(_pixel, new XnaRectangle(0, 0, 1280, 720), new Color(255, 40, 55, (int)(_hurtFlash * 90)));
+                _batch.Draw(_pixel, new XnaRectangle(0, 0, W, H), new Color(255, 40, 55, (int)(_hurtFlash * 90)));
 
             if (_chatOpen)
             {
@@ -849,21 +886,21 @@ namespace Deadzone2D
             }
             if (_scoreOpen)
             {
-                _batch.Draw(_pixel, new XnaRectangle(360, 120, 560, 300), new Color(9, 15, 22, 230));
-                _batch.Draw(_pixel, new XnaRectangle(360, 120, 560, 3), red);
-                _batch.Draw(TextTex("MATCH DETAILS", 24, red), new Vector2(380, 140), Color.White);
-                _batch.Draw(TextTex($"PLAYER     KILLS {_kills}     HP {_hp:0}", 17, Color.White), new Vector2(380, 190), Color.White);
+                _batch.Draw(_pixel, new XnaRectangle(W / 2 - 280, 120, 560, 300), new Color(9, 15, 22, 230));
+                _batch.Draw(_pixel, new XnaRectangle(W / 2 - 280, 120, 560, 3), red);
+                _batch.Draw(TextTex("MATCH DETAILS", 24, red), new Vector2(W / 2 - 260, 140), Color.White);
+                _batch.Draw(TextTex($"PLAYER     KILLS {_kills}     HP {_hp:0}", 17, Color.White), new Vector2(W / 2 - 260, 190), Color.White);
             }
 
             if (_over)
             {
-                _batch.Draw(_pixel, new XnaRectangle(0, 0, 1280, 720), new Color(9, 15, 22, 205));
+                _batch.Draw(_pixel, new XnaRectangle(0, 0, W, H), new Color(9, 15, 22, 205));
                 var over = TextTex("MATCH OVER", 48, red);
-                _batch.Draw(over, new Vector2(640 - over.Width / 2, 280), Color.White);
+                _batch.Draw(over, new Vector2(W / 2 - over.Width / 2, 280), Color.White);
                 var stats = TextTex($"KILLS  {_kills}     SHOTS  {_shotsFired}", 20, Color.White);
-                _batch.Draw(stats, new Vector2(640 - stats.Width / 2, 344), Color.White);
-                DrawButton("PLAY AGAIN", BtnAgain, ms, red);
-                DrawButton("QUIT TO LOBBY", BtnLobby, ms, new Color(136, 151, 159));
+                _batch.Draw(stats, new Vector2(W / 2 - stats.Width / 2, 344), Color.White);
+                DrawButton("PLAY AGAIN", AgainBtn, ms, red);
+                DrawButton("QUIT TO LOBBY", LobbyBtn, ms, new Color(136, 151, 159));
             }
 
             // Minimap

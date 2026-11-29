@@ -2,7 +2,7 @@
     "Files":  [
                   "Deadzone3DApp.exe"
               ],
-    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.10/DeadzoneSetup_v1.2.10.exe",
-    "Version":  "1.2.10",
-    "Notes":  "v1.2.10 - open spawn room doorways, ALT unlock, brick/wood textures, working update bridge"
+    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.11/DeadzoneSetup_v1.2.11.exe",
+    "Version":  "1.2.11",
+    "Notes":  "v1.2.11 - solid models (no see-through), clean panel textures, fullscreen borderless arena, 5 distinct weapon models, no background process on close"
 }
