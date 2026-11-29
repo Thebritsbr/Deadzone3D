@@ -8,8 +8,16 @@ using ButtonState = Microsoft.Xna.Framework.Input.ButtonState;
 
 namespace Deadzone2D
 {
+    public sealed record ArenaOptions(
+        List<(string Id, string Nick)> Remotes,
+        Action<float, float, float, string, bool>? OnState,
+        Action<float, float, float, float>? OnShot,
+        Action<int>? OnEnd);
+
     public sealed class Arena3DGame : Game
     {
+        public static Arena3DGame? Current { get; private set; }
+        private readonly ArenaOptions _options;
         private readonly GraphicsDeviceManager _gfx;
         private BasicEffect _effect = null!;
         private VertexBuffer _cube = null!;
@@ -34,9 +42,17 @@ namespace Deadzone2D
 
         private struct Box { public Vector3 C; public Vector3 S; }
         private readonly List<Box> _walls = new();
+        private struct RemoteFighter { public string Id; public Vector3 Pos; public float Rot; public bool Firing; }
+        private readonly List<RemoteFighter> _remotes = new();
+        private float _stateT;
 
-        public Arena3DGame()
+        public Arena3DGame(ArenaOptions? options = null)
         {
+            _options = options ?? new ArenaOptions(new List<(string, string)>(), null, null, null);
+            Current = this;
+            Exiting += (_s, _e) => HandleExit();
+            foreach (var r in _options.Remotes)
+                _remotes.Add(new RemoteFighter { Id = r.Id, Pos = new Vector3(-18, 0, -18) });
             _gfx = new GraphicsDeviceManager(this);
             _gfx.PreferredBackBufferWidth = 1280;
             _gfx.PreferredBackBufferHeight = 720;
@@ -227,7 +243,16 @@ namespace Deadzone2D
                     _mag--; _fireCd = .12f;
                     var dir = aim.LengthSquared() > .01f ? Vector3.Normalize(aim) : new Vector3(0, 0, 1);
                     _bullets.Add(new Bullet { Pos = _player + new Vector3(0, 1.2f, 0) + dir * 1.4f, Dir = dir, Life = 1.4f });
+                    var (snx, sny) = ToNet(_player);
+                    _options.OnShot?.Invoke(snx, sny, _playerRot, 26f);
                 }
+            }
+            _stateT -= dt;
+            if (_stateT <= 0)
+            {
+                _stateT = .1f;
+                var (nx, ny) = ToNet(_player);
+                _options.OnState?.Invoke(nx, ny, _playerRot, "Glock", ms.LeftButton == ButtonState.Pressed);
             }
             _prevMouse = ms;
 
@@ -300,6 +325,35 @@ namespace Deadzone2D
             _player = Vector3.Zero; _enemies.Clear(); _bullets.Clear(); _spawnT = 0;
         }
 
+        // Normalized server coordinates (0..1) are mapped into the -22..22 arena.
+        private static Vector3 ToWorld(float nx, float ny) => new((nx - .5f) * 44f, 0, (ny - .5f) * 44f);
+        private static (float, float) ToNet(Vector3 p) => ((p.X + 22f) / 44f, (p.Z + 22f) / 44f);
+
+        public void ApplyRemoteState(string id, float x, float y, float angle, string weapon, bool firing)
+        {
+            for (int i = 0; i < _remotes.Count; i++)
+                if (_remotes[i].Id == id)
+                {
+                    var r = _remotes[i];
+                    r.Pos = ToWorld(x, y); r.Rot = angle; r.Firing = firing;
+                    _remotes[i] = r; return;
+                }
+            _remotes.Add(new RemoteFighter { Id = id, Pos = ToWorld(x, y), Rot = angle, Firing = firing });
+        }
+
+        public void ApplyRemoteShot(float x, float y, float angle, float damage)
+        {
+            var p = ToWorld(x, y);
+            var dir = new Vector3((float)Math.Sin(angle), 0, (float)Math.Cos(angle));
+            _bullets.Add(new Bullet { Pos = p + new Vector3(0, 1.2f, 0) + dir * 1.4f, Dir = dir, Life = 1.4f });
+        }
+
+        private void HandleExit()
+        {
+            try { _options.OnEnd?.Invoke(_kills); } catch { }
+            Current = null;
+        }
+
         private void DrawBox(Vector3 center, Vector3 size, Color color, float rot = 0)
         {
             _effect.World = Matrix.CreateRotationY(rot) * Matrix.CreateScale(size) * Matrix.CreateTranslation(center);
@@ -347,6 +401,7 @@ namespace Deadzone2D
             foreach (var b in _walls) DrawBox(b.C, b.S, b.S.Y > 2 ? new Color(42, 55, 66) : new Color(58, 44, 38));
             DrawPerson(_player, _playerRot, new Color(236, 232, 225), new Color(255, 70, 85));
             foreach (var e in _enemies) DrawPerson(e.Pos, e.Rot, new Color(255, 70, 85), new Color(122, 16, 28));
+            foreach (var r in _remotes) DrawPerson(r.Pos, r.Rot, new Color(77, 201, 240), new Color(42, 143, 181));
             foreach (var b in _bullets) DrawSphere(b.Pos, .44f, new Color(245, 197, 66));
             RefreshHud();
             _batch.Begin();

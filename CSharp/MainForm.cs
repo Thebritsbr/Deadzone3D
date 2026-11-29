@@ -716,10 +716,31 @@ namespace Deadzone2D
         {
             // Deadzone3D: the match runs in the MonoGame 3D arena; the WinForms shell keeps
             // every Deadzone2D screen exactly as it was.
+            var remotes = new List<(string, string)>();
+            for (int i = 0; i < _matchNetIds.Count; i++)
+                remotes.Add((_matchNetIds[i], i + 1 < _players.Length ? _players[i + 1] : "PLAYER"));
+            var opts = new ArenaOptions(
+                remotes,
+                (x, y, a, w, f) =>
+                {
+                    if (_online && OnlineClient.Connected)
+                        OnlineClient.Send("match:state", new { x, y, angle = a, weapon = w, firing = f });
+                },
+                (x, y, a, d) =>
+                {
+                    if (_online && OnlineClient.Connected)
+                        OnlineClient.Send("match:shot", new { x, y, angle = a, damage = d });
+                },
+                kills =>
+                {
+                    if (_online && OnlineClient.Connected)
+                        OnlineClient.Send("match:end", new { winner = "lose" });
+                });
+
             Hide();
             var t = new Thread(() =>
             {
-                using var arena = new Arena3DGame();
+                using var arena = new Arena3DGame(opts);
                 arena.Run();
                 try { BeginInvoke((Action)BackToLobby); } catch { }
             });
@@ -978,15 +999,27 @@ namespace Deadzone2D
                     ShowToast(JsonString(data, "winner") == "win" ? "You lost the duel." : "You won the duel!");
                     break;
                 case "match:shot":
-                    if (_g == null) break;
-                    _g.ApplyRemoteShot(
-                        data.TryGetProperty("x", out var shx) ? (float)shx.GetDouble() : 0f,
-                        data.TryGetProperty("y", out var shy) ? (float)shy.GetDouble() : 0f,
-                        data.TryGetProperty("angle", out var sha) ? (float)sha.GetDouble() : 0f,
-                        data.TryGetProperty("damage", out var shd) ? (float)shd.GetDouble() : 20f);
+                {
+                    float sx = data.TryGetProperty("x", out var shx) ? (float)shx.GetDouble() : .5f;
+                    float sy = data.TryGetProperty("y", out var shy) ? (float)shy.GetDouble() : .5f;
+                    float sa = data.TryGetProperty("angle", out var sha) ? (float)sha.GetDouble() : 0f;
+                    float sd = data.TryGetProperty("damage", out var shd) ? (float)shd.GetDouble() : 20f;
+                    if (Arena3DGame.Current != null) { Arena3DGame.Current.ApplyRemoteShot(sx, sy, sa, sd); break; }
                     break;
+                }
                 case "match:state":
                 {
+                    if (Arena3DGame.Current != null)
+                    {
+                        Arena3DGame.Current.ApplyRemoteState(
+                            JsonString(data, "id"),
+                            data.TryGetProperty("x", out var ax) ? (float)ax.GetDouble() : .5f,
+                            data.TryGetProperty("y", out var ay) ? (float)ay.GetDouble() : .5f,
+                            data.TryGetProperty("angle", out var aa) ? (float)aa.GetDouble() : 0f,
+                            JsonString(data, "weapon"),
+                            data.TryGetProperty("firing", out var af) && af.GetBoolean());
+                        break;
+                    }
                     if (_g == null) break;
                     _g.ApplyRemoteState(
                         JsonString(data, "id"),

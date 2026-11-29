@@ -35,7 +35,7 @@
   <h2>CHOOSE YOUR PLATFORM</h2>
   <p class="lead">Select your system to see the available downloads.</p>
   <div class="os-buttons">
-    <button class="os-btn" data-os="windows"><b>WINDOWS</b><span>PC · 3D edition · v1.2.6</span></button>
+    <button class="os-btn" data-os="windows"><b>WINDOWS</b><span>PC · 3D edition · v1.2.7</span></button>
     <button class="os-btn" data-os="android"><b>ANDROID</b><span>Mobile edition · APK</span></button>
   </div>
 </section>
@@ -45,7 +45,7 @@
     <div class="glow"></div>
     <h1>DEADZONE<span style="color:var(--red)">3D</span></h1>
     <p class="tagline">Top-down 3D shooter. Real accounts, real matches.</p>
-    <a class="cta" id="heroDownload" href="https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.6/DeadzoneSetup_v1.2.6.exe">DOWNLOAD v1.2.6</a>
+    <a class="cta" id="heroDownload" href="https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.7/DeadzoneSetup_v1.2.7.exe">DOWNLOAD v1.2.7</a>
     <p class="small" id="heroPlatform">Windows 10 / 11 (x64)</p>
   </section>
 
@@ -57,9 +57,9 @@
       <p class="lead">Get the latest build for your platform.</p>
       <div class="card" id="windowsCard">
         <div class="row"><span class="key">Current version</span><span class="value" id="version">1.2.6</span></div>
-        <div class="row"><span class="key">File</span><span class="value">DeadzoneSetup_v1.2.6.exe</span></div>
+        <div class="row"><span class="key">File</span><span class="value">DeadzoneSetup_v1.2.7.exe</span></div>
         <div class="row"><span class="key">Platform</span><span class="value">Windows 10 / 11 (x64)</span></div>
-        <a class="cta wide" href="https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.6/DeadzoneSetup_v1.2.6.exe">DOWNLOAD WINDOWS INSTALLER</a>
+        <a class="cta wide" href="https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.7/DeadzoneSetup_v1.2.7.exe">DOWNLOAD WINDOWS INSTALLER</a>
         <p class="hint">If SmartScreen warns, click "More info" → "Run anyway".</p>
       </div>
       <div class="card hidden" id="androidCard">
@@ -93,7 +93,7 @@
     <div id="install" class="tab">
       <h2>How to install</h2>
       <ol class="steps">
-        <li>Download <b>DeadzoneSetup_v1.2.6.exe</b> above.</li>
+        <li>Download <b>DeadzoneSetup_v1.2.7.exe</b> above.</li>
         <li>Run the installer and choose the install folder.</li>
         <li>Launch Deadzone3D from the Start Menu or desktop shortcut.</li>
         <li>Sign in with Google, or continue as Guest.</li>
@@ -120,8 +120,8 @@
     var android = platform === 'android';
     document.getElementById(android ? 'androidCard' : 'windowsCard').classList.remove('hidden');
     document.getElementById(android ? 'windowsCard' : 'androidCard').classList.add('hidden');
-    document.getElementById('heroDownload').href = android ? 'Deadzone2D.apk' : 'https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.6/DeadzoneSetup_v1.2.6.exe';
-    document.getElementById('heroDownload').textContent = android ? 'DOWNLOAD ANDROID APK' : 'DOWNLOAD v1.2.6';
+    document.getElementById('heroDownload').href = android ? 'Deadzone2D.apk' : 'https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.7/DeadzoneSetup_v1.2.7.exe';
+    document.getElementById('heroDownload').textContent = android ? 'DOWNLOAD ANDROID APK' : 'DOWNLOAD v1.2.7';
     document.getElementById('heroPlatform').textContent = android ? 'Android 6.0+ · landscape' : 'Windows 10 / 11 (x64)';
     var t = document.getElementById(android ? 'download' : 'download');
     t.classList.add('active');

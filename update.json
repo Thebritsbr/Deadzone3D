@@ -2,7 +2,7 @@
     "Files":  [
                   "Deadzone3DApp.exe"
               ],
-    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.6/DeadzoneSetup_v1.2.6.exe",
-    "Version":  "1.2.6",
-    "Notes":  "v1.2.6 - C# MonoGame edition: exact Deadzone2D WinForms UIs with 3D arena and 3D weapon/character models"
+    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.7/DeadzoneSetup_v1.2.7.exe",
+    "Version":  "1.2.7",
+    "Notes":  "v1.2.7 - 3D arena wired to online: Google session, remote players, match state and shots"
 }
