@@ -35,17 +35,18 @@
   <aside class="side">
     <div class="brand"><span class="logo-mark tiny">D</span><b>DEADZONE<b class="red">3D</b></b></div>
     <nav id="nav">
-      <button class="nav-item active" data-page="play">▶ LOBBY</button>
-      <button class="nav-item" data-page="weapons">▣ WEAPONS</button>
-      <button class="nav-item" data-page="skins">✧ SKINS</button>
-      <button class="nav-item" data-page="announcements">◈ ANNOUNCEMENTS</button>
-      <button class="nav-item" data-page="vault">▤ VAULT</button>
-      <button class="nav-item" data-page="shop">◆ DEAD ROYAL</button>
-      <button class="nav-item" data-page="friends">☰ FRIENDS</button>
-      <button class="nav-item" data-page="notifications">◉ NOTIFICATIONS</button>
-      <button class="nav-item" data-page="ranks">♛ RANKS</button>
-      <button class="nav-item" data-page="settings">⚙ SETTINGS</button>
-      <button class="nav-item" data-page="admin">✦ ADMIN</button>
+      <div class="side-menu-label">MENU</div>
+      <button class="nav-item active" data-page="play">LOBBY</button>
+      <button class="nav-item" data-page="weapons">WEAPONS</button>
+      <button class="nav-item" data-page="skins">SKINS</button>
+      <button class="nav-item" data-page="announcements">ANNOUNCEMENTS</button>
+      <button class="nav-item" data-page="vault">VAULT</button>
+      <button class="nav-item" data-page="shop">DEAD ROYAL</button>
+      <button class="nav-item" data-page="friends">FRIENDS</button>
+      <button class="nav-item" data-page="notifications">NOTIFICATIONS</button>
+      <button class="nav-item" data-page="ranks">RANKS</button>
+      <button class="nav-item" data-page="settings">SETTINGS</button>
+      <button class="nav-item" data-page="admin">ADMIN</button>
     </nav>
     <div class="side-foot"><div id="onlineDot" class="dot"></div><span id="onlineLabel">OFFLINE</span><div class="uid" id="userId">—</div></div>
   </aside>
@@ -62,25 +63,53 @@
     </header>
 
     <section class="page" id="page-play">
-      <h2>LOBBY</h2>
-      <div class="card wide">
-        <h3>MAP / MODE</h3>
-        <div class="row"><button class="chip" id="mapPrev">◀</button><b id="mapName">DEAL DUO</b><button class="chip" id="mapNext">▶</button><span id="mapInfo" class="label"></span></div>
-        <h3>PLATFORM</h3>
-        <div class="row"><label class="chip check"><input type="checkbox" data-platform="computer" checked> PLAY WITH COMPUTER</label><label class="chip check"><input type="checkbox" data-platform="mobile" checked> PLAY WITH MOBILE</label></div>
-        <h3>SQUAD</h3>
-        <div class="row" id="squadRow"><button class="chip active" data-squad="1">SOLO</button><button class="chip" data-squad="2">DUO</button><button class="chip" data-squad="3">TRIO</button><button class="chip" data-squad="4">SQUAD</button></div>
-        <h3>MATCH</h3>
-        <div class="row"><button class="cta" id="btnFind">FIND MATCH</button><button class="chip" id="btnGroup">(+) CREATE GROUP</button></div>
-        <p id="queueStatus" class="status"></p>
-      </div>
-      <div class="card wide" id="profileCard">
-        <h3>YOUR PROFILE</h3>
-        <div class="row"><span class="key">USERID</span><span class="value" id="pUserId">—</span></div>
-        <div class="row"><span class="key">REGION</span><span class="value" id="pRegion">Brazil</span></div>
-        <div class="row"><span class="key">ACCOUNT AGE</span><span class="value" id="pAge">—</span></div>
-        <div class="row"><span class="key">LEVEL</span><span class="value" id="pLevel">1</span></div>
-        <div class="row"><span class="key">DESCRIPTION</span><span class="value" id="pDesc">—</span></div>
+      <div class="dz-lobby">
+        <div class="dz-coins" id="dzCoins"><span class="coin-ico">◆</span><span>DEAD COINS</span><b id="topCoinsLobby">0</b></div>
+
+        <div class="dz-mode">
+          <button class="dz-arrow" id="mapPrev">‹</button>
+          <span class="dz-hex">◆</span>
+          <div class="dz-mode-text"><span class="dz-map-label" id="mapLabel">MAP 1/3</span><b id="mapName">DEAL DUO</b><small id="mapInfo">DEAL DUO</small></div>
+          <span class="dz-dots" id="mapDots"></span>
+          <button class="dz-arrow" id="mapNext">›</button>
+        </div>
+
+        <div class="dz-sizes" id="squadRow">
+          <button class="dz-size active" data-squad="1">SOLO</button>
+          <button class="dz-size" data-squad="2">DUO</button>
+          <button class="dz-size" data-squad="3">TRIO</button>
+          <button class="dz-size" data-squad="4">SQUAD</button>
+        </div>
+
+        <button class="dz-start" id="btnStart">START</button>
+
+        <div class="dz-row2">
+          <button class="dz-small" id="btnGroup">(+) CREATE GROUP</button>
+          <button class="dz-small primary" id="btnFind">FIND MATCH</button>
+        </div>
+        <p id="queueStatus" class="status dz-queue"></p>
+
+        <div class="dz-platform">
+          <span class="label">PLAY WITH</span>
+          <label class="chip check"><input type="checkbox" data-platform="computer" checked> COMPUTER</label>
+          <label class="chip check"><input type="checkbox" data-platform="mobile" checked> MOBILE</label>
+        </div>
+
+        <div class="dz-card" id="profileCard">
+          <div class="dz-icon">D</div>
+          <div class="dz-card-info">
+            <span class="dz-red-label">YOUR PROFILE</span>
+            <b id="dzNick">GUEST</b>
+            <small id="pDesc">Guest session</small>
+            <span class="dz-online"><i class="dot" id="dzDot"></i><span id="dzOnline">OFFLINE</span></span>
+          </div>
+        </div>
+        <div class="dz-tiles">
+          <div class="dz-tile"><span>LEVEL</span><b id="pLevel">1</b></div>
+          <div class="dz-tile"><span>REGION</span><b id="pRegion">Brazil</b></div>
+          <div class="dz-tile"><span>ACCOUNT AGE</span><b id="pAge">—</b></div>
+        </div>
+        <span class="hidden" id="pUserId"></span>
       </div>
     </section>
 

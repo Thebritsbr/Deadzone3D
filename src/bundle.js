@@ -29323,6 +29323,8 @@ void main() {
     $2("topNick").textContent = S.profile?.displayName || S.profile?.nick || "\u2014";
     $2("topLevel").textContent = S.level;
     $2("topCoins").textContent = S.coins;
+    const tc = $2("topCoinsLobby");
+    if (tc) tc.textContent = S.coins;
   }
   function connect() {
     let ws;
@@ -29438,6 +29440,10 @@ void main() {
     renderPlay();
   });
   $2("btnGroup").addEventListener("click", () => toast("queueStatus", "Group created. Invite friends from the FRIENDS page."));
+  $2("btnStart").addEventListener("click", () => {
+    S.match = null;
+    startMatch(false);
+  });
   $2("btnFind").addEventListener("click", () => {
     if (!S.online) return toast("queueStatus", "Go online with Google to find a match.");
     if (S.queueing) {
@@ -29490,8 +29496,18 @@ void main() {
   }
   function renderPlay() {
     const m = MAPS[S.mapIndex];
+    $2("mapLabel").textContent = "MAP " + (S.mapIndex + 1) + "/" + MAPS.length;
     $2("mapName").textContent = m.name;
     $2("mapInfo").textContent = m.mode + (m.maxWins ? " \xB7 FIRST TO " + m.maxWins : "");
+    const dots = $2("mapDots");
+    if (dots) dots.innerHTML = MAPS.map((_, i) => `<i class="${i === S.mapIndex ? "on" : ""}"></i>`).join("");
+    const nick = $2("dzNick");
+    if (nick) nick.textContent = (S.profile?.nick || "GUEST").toUpperCase();
+    const desc = $2("pDesc");
+    if (desc) desc.textContent = S.description || S.profile?.displayName || "Guest session";
+    const dot = $2("dzDot"), lab = $2("dzOnline");
+    if (dot) dot.classList.toggle("on", S.online);
+    if (lab) lab.textContent = S.online ? "ONLINE" : S.token ? "LOCAL" : "OFFLINE";
   }
   function renderWeapons() {
     $2("weaponList").innerHTML = WEAPONS.map((w2) => {

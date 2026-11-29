@@ -2,7 +2,7 @@
     "Files":  [
                   "Deadzone3D.exe"
               ],
-    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.4/DeadzoneSetup_v1.2.4.exe",
-    "Version":  "1.2.4",
-    "Notes":  "v1.2.4 - 2D visual style on all UIs, 3D humanoid characters, detailed 3D arena map"
+    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.5/DeadzoneSetup_v1.2.5.exe",
+    "Version":  "1.2.5",
+    "Notes":  "v1.2.5 - Lobby rebuilt from DrawLobbyV2 C# layout with MENU nav and exact panel style"
 }

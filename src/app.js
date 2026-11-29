@@ -101,6 +101,7 @@ function refreshTop() {
   $('topNick').textContent = S.profile?.displayName || S.profile?.nick || '—';
   $('topLevel').textContent = S.level;
   $('topCoins').textContent = S.coins;
+  const tc = $('topCoinsLobby'); if (tc) tc.textContent = S.coins;
 }
 
 // ---------- online ----------
@@ -161,6 +162,7 @@ document.querySelectorAll('[data-squad]').forEach(b => b.addEventListener('click
 $('mapPrev').addEventListener('click', () => { S.mapIndex = (S.mapIndex + MAPS.length - 1) % MAPS.length; renderPlay(); });
 $('mapNext').addEventListener('click', () => { S.mapIndex = (S.mapIndex + 1) % MAPS.length; renderPlay(); });
 $('btnGroup').addEventListener('click', () => toast('queueStatus', 'Group created. Invite friends from the FRIENDS page.'));
+$('btnStart').addEventListener('click', () => { S.match = null; startMatch(false); });
 $('btnFind').addEventListener('click', () => {
   if (!S.online) return toast('queueStatus', 'Go online with Google to find a match.');
   if (S.queueing) { S.queueing = false; for (const p of S.platforms) send('queue:leave', { mode: p }); $('btnFind').textContent = 'FIND MATCH'; toast('queueStatus', 'Search cancelled.'); return; }
@@ -186,8 +188,15 @@ function renderAll() {
 }
 function renderPlay() {
   const m = MAPS[S.mapIndex];
+  $('mapLabel').textContent = 'MAP ' + (S.mapIndex + 1) + '/' + MAPS.length;
   $('mapName').textContent = m.name;
   $('mapInfo').textContent = m.mode + (m.maxWins ? ' · FIRST TO ' + m.maxWins : '');
+  const dots = $('mapDots'); if (dots) dots.innerHTML = MAPS.map((_, i) => `<i class="${i === S.mapIndex ? 'on' : ''}"></i>`).join('');
+  const nick = $('dzNick'); if (nick) nick.textContent = (S.profile?.nick || 'GUEST').toUpperCase();
+  const desc = $('pDesc'); if (desc) desc.textContent = S.description || S.profile?.displayName || 'Guest session';
+  const dot = $('dzDot'), lab = $('dzOnline');
+  if (dot) dot.classList.toggle('on', S.online);
+  if (lab) lab.textContent = S.online ? 'ONLINE' : (S.token ? 'LOCAL' : 'OFFLINE');
 }
 function renderWeapons() {
   $('weaponList').innerHTML = WEAPONS.map(w => {
