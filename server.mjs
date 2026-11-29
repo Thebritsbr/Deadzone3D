@@ -49,7 +49,7 @@ let queue = [];
 
 const app = express();
 app.use(express.json({ limit: '64kb' }));
-app.get('/health', (_req, res) => res.json({ ok: true, version: '1.2.9', players: sockets.size }));
+app.get('/health', (_req, res) => res.json({ ok: true, version: '1.2.10', players: sockets.size }));
 
 app.post('/api/register', (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
@@ -77,7 +77,7 @@ app.post('/api/register', (req, res) => {
 
 app.get('/api/config', (_req, res) => res.json({
   googleClientId: process.env.GOOGLE_WEB_CLIENT_ID || '',
-  serverVersion: '1.2.9'
+  serverVersion: '1.2.10'
 }));
 
 app.post('/api/google', async (req, res) => {

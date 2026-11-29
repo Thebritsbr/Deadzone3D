@@ -2,7 +2,7 @@
     "Files":  [
                   "Deadzone3DApp.exe"
               ],
-    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.9/DeadzoneSetup_v1.2.9.exe",
-    "Version":  "1.2.9",
-    "Notes":  "v1.2.9 - inverted camera fixed, clear spawn, brighter textured map/weapon, minimap, loading screen, training zone with bots and weapon loadout window, darker icon"
+    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.10/DeadzoneSetup_v1.2.10.exe",
+    "Version":  "1.2.10",
+    "Notes":  "v1.2.10 - open spawn room doorways, ALT unlock, brick/wood textures, working update bridge"
 }

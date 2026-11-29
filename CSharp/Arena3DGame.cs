@@ -53,7 +53,7 @@ namespace Deadzone2D
         private Matrix _view, _proj;
         private string _hudText = "", _feedText = "";
         private float _feedT;
-        private bool _chatOpen, _scoreOpen, _training, _loadoutOpen, _loading = true;
+        private bool _chatOpen, _scoreOpen, _training, _loadoutOpen, _loading = true, _mouseLocked = true;
         private float _loadingT = 1.8f;
         private int _weaponIndex;
         private readonly (string Name, int Damage, int Mag, float Fire, Color Color)[] _weapons =
@@ -195,24 +195,29 @@ namespace Deadzone2D
 
             _floorTex = MakeTexture(128, (x, y) =>
             {
-                bool line = x % 64 < 2 || y % 64 < 2;
-                int grain = ((x * 7 + y * 13) % 11) - 5;
-                int c = line ? 82 : 66 + grain;
-                return System.Drawing.Color.FromArgb(c, c + 8, c + 18);
+                bool grout = x % 32 < 2 || y % 32 < 2;
+                int speck = ((x * 13 + y * 7) % 9);
+                int c = grout ? 52 : 86 + speck * 4;
+                return System.Drawing.Color.FromArgb(c, c + 8, c + 16);
             });
             _wallTex = MakeTexture(128, (x, y) =>
             {
-                bool panel = y % 32 < 2 || x % 64 < 2;
-                int shade = panel ? 96 : 74 + ((x + y) % 14);
-                return System.Drawing.Color.FromArgb(shade, shade + 10, shade + 24);
+                int row = y / 16, off = (row % 2) * 16;
+                bool mortar = y % 16 < 2 || (x + off) % 32 < 2;
+                int brick = ((row * 7 + ((x + off) / 32) * 5) % 5) * 9;
+                if (mortar) return System.Drawing.Color.FromArgb(52, 62, 76);
+                return System.Drawing.Color.FromArgb(112 + brick, 122 + brick, 138 + brick);
             });
             _crateTex = MakeTexture(64, (x, y) =>
             {
-                bool edge = x < 3 || y < 3 || x > 60 || y > 60;
+                bool edge = x < 2 || y < 2 || x > 61 || y > 61;
                 bool plank = y % 16 < 2;
-                int c = edge ? 88 : plank ? 118 : 140 + ((x / 8) % 12);
-                return System.Drawing.Color.FromArgb(c, (int)(c * .78), (int)(c * .5));
+                bool nail = (x % 32 < 3 || x % 32 > 28) && (y % 16 == 6 || y % 16 == 10);
+                int c = edge ? 74 : plank ? 96 : 150 + ((x / 8) % 8) * 4;
+                if (nail) return System.Drawing.Color.FromArgb(60, 55, 48);
+                return System.Drawing.Color.FromArgb(c, (int)(c * .74), (int)(c * .46));
             });
+            GraphicsDevice.SamplerStates[0] = SamplerState.LinearWrap;
 
             _reticleTex = MakeTexture(32, (x, y) =>
             {
@@ -273,9 +278,11 @@ namespace Deadzone2D
             // Buildings / rooms
             Add(-17, -17, 8, 7, 4.5f); Add(17, -17, 8, 7, 4.5f);
             Add(-17, 17, 8, 7, 4.5f); Add(17, 17, 8, 7, 4.5f);
-            // Central structure with two openings
-            Add(-6, 0, 2, 10, 3.2f); Add(6, 0, 2, 10, 3.2f);
-            Add(0, -5, 12, 2, 3.2f); Add(0, 5, 12, 2, 3.2f);
+            // Central structure with a doorway on every side (player spawns inside).
+            Add(-6, -3.4f, 2, 3.2f, 3.2f); Add(-6, 3.4f, 2, 3.2f, 3.2f);
+            Add(6, -3.4f, 2, 3.2f, 3.2f); Add(6, 3.4f, 2, 3.2f, 3.2f);
+            Add(-3.4f, -5, 3.2f, 2, 3.2f); Add(3.4f, -5, 3.2f, 2, 3.2f);
+            Add(-3.4f, 5, 3.2f, 2, 3.2f); Add(3.4f, 5, 3.2f, 2, 3.2f);
             // Cover
             Add(-12, -10, 6, 2, 1.5f, 2); Add(10, -12, 2, 7, 1.5f, 2);
             Add(-9, 11, 7, 2, 1.5f, 2); Add(13, 9, 3, 6, 1.5f, 2);
@@ -373,10 +380,21 @@ namespace Deadzone2D
                 base.Update(gameTime); return;
             }
             int cx = GraphicsDevice.Viewport.Width / 2, cy = GraphicsDevice.Viewport.Height / 2;
-            float mx = ms.X - cx, my = ms.Y - cy;
-            _yaw -= mx * .0032f;
-            _pitch = MathHelper.Clamp(_pitch - my * .0032f, -1.15f, 1.15f);
-            Mouse.SetPosition(cx, cy);
+            bool alt = (kb.IsKeyDown(Keys.LeftAlt) || kb.IsKeyDown(Keys.RightAlt)) &&
+                       (_prevKeys.IsKeyUp(Keys.LeftAlt) && _prevKeys.IsKeyUp(Keys.RightAlt));
+            if (alt)
+            {
+                _mouseLocked = !_mouseLocked;
+                IsMouseVisible = !_mouseLocked;
+                if (_mouseLocked) Mouse.SetPosition(cx, cy);
+            }
+            if (_mouseLocked)
+            {
+                float mx = ms.X - cx, my = ms.Y - cy;
+                _yaw -= mx * .0032f;
+                _pitch = MathHelper.Clamp(_pitch - my * .0032f, -1.15f, 1.15f);
+                Mouse.SetPosition(cx, cy);
+            }
 
             float spd = (kb.IsKeyDown(Keys.LeftShift) ? 8.5f : 5.6f) * dt;
             var flat = new Vector3((float)Math.Sin(_yaw), 0, (float)Math.Cos(_yaw));
@@ -411,7 +429,7 @@ namespace Deadzone2D
             {
                 _reloadT = 1.35f; _reloadSound?.Play(.5f, 0, 0);
             }
-            bool firing = ms.LeftButton == ButtonState.Pressed;
+            bool firing = _mouseLocked && ms.LeftButton == ButtonState.Pressed;
             if (firing && _fireCd <= 0 && _reloadT <= 0)
             {
                 if (_mag <= 0) { _reloadT = 1.35f; _reloadSound?.Play(.5f, 0, 0); }
@@ -615,7 +633,7 @@ namespace Deadzone2D
 
         private void RefreshHud(bool force = false)
         {
-            string s = $"HP {_hp:0}     AMMO {_mag} / {_reserve}     KILLS {_kills}     WASD MOVE   SHIFT SPRINT   RMB AIM   R RELOAD   ESC EXIT";
+            string s = $"HP {_hp:0}     AMMO {_mag} / {_reserve}     KILLS {_kills}     WASD MOVE   SHIFT SPRINT   RMB AIM   R RELOAD   ALT UNLOCK   ESC EXIT";
             if (!force && s == _hudText) return;
             _hudText = s;
             using var bmp = new System.Drawing.Bitmap(1280, 36);

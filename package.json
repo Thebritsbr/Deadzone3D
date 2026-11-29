@@ -1,6 +1,6 @@
 {
     "name":  "deadzone3d",
-    "version":  "1.2.9",
+    "version":  "1.2.10",
     "private":  true,
     "description":  "Deadzone3D - top-down 3D shooter and online backend by Lume Studio INC",
     "main":  "main.js",
