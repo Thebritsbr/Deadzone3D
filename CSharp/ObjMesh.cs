@@ -16,7 +16,7 @@ namespace Deadzone2D
             Vertices = vb; Indices = ib; TriangleCount = tris; VertexCount = verts;
         }
 
-        public static ObjMesh Load(GraphicsDevice device, string path, float scale = 1f)
+        public static ObjMesh Load(GraphicsDevice device, string path, float targetSize = 0f, bool standOnGround = false)
         {
             var positions = new System.Collections.Generic.List<Vector3>();
             var faces = new System.Collections.Generic.List<int[]>();
@@ -28,7 +28,7 @@ namespace Deadzone2D
                 if (parts[0] == "v" && parts.Length >= 4)
                 {
                     float x = Invariant(parts[1]), y = Invariant(parts[2]), z = Invariant(parts[3]);
-                    positions.Add(new Vector3(x, y, z) * scale);
+                    positions.Add(new Vector3(x, y, z));
                 }
                 else if (parts[0] == "f" && parts.Length >= 4)
                 {
@@ -40,6 +40,29 @@ namespace Deadzone2D
                     }
                     for (int i = 1; i + 1 < ids.Count; i++)
                         faces.Add(new[] { ids[0], ids[i], ids[i + 1] });
+                }
+            }
+
+            if (targetSize > 0f && positions.Count > 0)
+            {
+                var min = new Vector3(float.MaxValue);
+                var max = new Vector3(float.MinValue);
+                foreach (var p in positions)
+                {
+                    min = Vector3.Min(min, p);
+                    max = Vector3.Max(max, p);
+                }
+                float extent = MathHelper.Max(max.X - min.X, MathHelper.Max(max.Y - min.Y, max.Z - min.Z));
+                if (extent > .00001f)
+                {
+                    float factor = targetSize / extent;
+                    var center = (min + max) * .5f;
+                    for (int i = 0; i < positions.Count; i++)
+                    {
+                        var p = (positions[i] - center) * factor;
+                        if (standOnGround) p.Y += targetSize * .5f;
+                        positions[i] = p;
+                    }
                 }
             }
 

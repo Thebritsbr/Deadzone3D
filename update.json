@@ -2,7 +2,7 @@
     "Files":  [
                   "Deadzone3DApp.exe"
               ],
-    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.12/DeadzoneSetup_v1.2.12.exe",
-    "Version":  "1.2.12",
-    "Notes":  "v1.2.12 - lightweight 3D profile for low-end PCs: 960x540, 30 FPS cap, merged static geometry, fewer enemies and particles"
+    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.13/DeadzoneSetup_v1.2.13.exe",
+    "Version":  "1.2.13",
+    "Notes":  "v1.2.13 - user weapon models, map.obj loader, C# UIs preserved, phone game assets copied"
 }

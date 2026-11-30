@@ -66,11 +66,12 @@ namespace Deadzone2D
             ("GLOCK-18", 26, 12, .17f, new Color(255, 70, 85), "pistol", "Glock.obj"),
             ("MP40", 18, 32, .085f, new Color(255, 205, 120), "smg", "Mp40.obj"),
             ("AK-47", 33, 30, .12f, new Color(245, 166, 92), "rifle", "Ak47.obj"),
-            ("AWM", 90, 5, 1.25f, new Color(150, 235, 255), "sniper", "SniperAWM.obj"),
-            ("MINI UZI", 15, 32, .06f, new Color(255, 220, 140), "uzi", "MiniUZI.obj")
+            ("AWM", 90, 5, 1.25f, new Color(150, 235, 255), "sniper", "Sniper_AWM.obj"),
+            ("MINI UZI", 15, 32, .06f, new Color(255, 220, 140), "uzi", "Mini-Uzi.obj")
         };
         private ObjMesh[] _gunModels = null!;
         private ObjMesh? _characterModel;
+        private ObjMesh? _mapModel;
         private readonly Dictionary<string, Texture2D> _texts = new();
 
 
@@ -765,9 +766,12 @@ namespace Deadzone2D
             {
                 string baseDir = System.AppContext.BaseDirectory;
                 _gunModels = _weapons.Select(w => ObjMesh.Load(GraphicsDevice,
-                    System.IO.Path.Combine(baseDir, "Assets", "Guns", "Models", w.Model), 1.8f)).ToArray();
+                    System.IO.Path.Combine(baseDir, "Assets", "Guns", "Models", w.Model), .85f)).ToArray();
                 _characterModel = ObjMesh.Load(GraphicsDevice,
-                    System.IO.Path.Combine(baseDir, "Assets", "Models", "character.obj"));
+                    System.IO.Path.Combine(baseDir, "Assets", "Models", "character.obj"), 2.2f, true);
+                string mapPath = System.IO.Path.Combine(baseDir, "Assets", "Models", "Map", "map.obj");
+                if (System.IO.File.Exists(mapPath))
+                    _mapModel = ObjMesh.Load(GraphicsDevice, mapPath);
             }
             catch (System.Exception ex)
             {
@@ -807,11 +811,18 @@ namespace Deadzone2D
             DrawMesh(_plane, _planeIdx, _planeTris,
                 Matrix.CreateScale(80, 1, 80) * Matrix.CreateTranslation(0, 0, 0), _floorTex, Color.White);
 
-            // Level geometry — two merged meshes instead of one draw per box.
-            if (_staticWalls != null)
-                DrawMesh(_staticWalls, _staticWallsIdx, _staticWallsTris, Matrix.Identity, _wallTex, Color.White);
-            if (_staticWood != null)
-                DrawMesh(_staticWood, _staticWoodIdx, _staticWoodTris, Matrix.Identity, _crateTex, Color.White);
+            // Level geometry — external OBJ map when present, merged procedural boxes otherwise.
+            if (_mapModel != null)
+            {
+                DrawObj(_mapModel, Matrix.Identity, _wallTex, Color.White);
+            }
+            else
+            {
+                if (_staticWalls != null)
+                    DrawMesh(_staticWalls, _staticWallsIdx, _staticWallsTris, Matrix.Identity, _wallTex, Color.White);
+                if (_staticWood != null)
+                    DrawMesh(_staticWood, _staticWoodIdx, _staticWoodTris, Matrix.Identity, _crateTex, Color.White);
+            }
 
             // Fighters and remotes
             foreach (var e in _enemies)
