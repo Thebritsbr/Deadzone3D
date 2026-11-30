@@ -2,7 +2,7 @@
     "Files":  [
                   "Deadzone3DApp.exe"
               ],
-    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.13/DeadzoneSetup_v1.2.13.exe",
-    "Version":  "1.2.13",
-    "Notes":  "v1.2.13 - user weapon models, map.obj loader, C# UIs preserved, phone game assets copied"
+    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.14/DeadzoneSetup_v1.2.14.exe",
+    "Version":  "1.2.14",
+    "Notes":  "v1.2.14 - weapon UV/texture loading from user OBJ models and improved viewmodel angle"
 }

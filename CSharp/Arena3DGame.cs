@@ -72,6 +72,7 @@ namespace Deadzone2D
         private ObjMesh[] _gunModels = null!;
         private ObjMesh? _characterModel;
         private ObjMesh? _mapModel;
+        private Texture2D? _weaponTex;
         private readonly Dictionary<string, Texture2D> _texts = new();
 
 
@@ -769,6 +770,12 @@ namespace Deadzone2D
                     System.IO.Path.Combine(baseDir, "Assets", "Guns", "Models", w.Model), .85f)).ToArray();
                 _characterModel = ObjMesh.Load(GraphicsDevice,
                     System.IO.Path.Combine(baseDir, "Assets", "Models", "character.obj"), 2.2f, true);
+                string texPath = System.IO.Path.Combine(baseDir, "Assets", "Guns", "Models", "Default.png");
+                if (System.IO.File.Exists(texPath))
+                {
+                    using var fs = System.IO.File.OpenRead(texPath);
+                    _weaponTex = Texture2D.FromStream(GraphicsDevice, fs);
+                }
                 string mapPath = System.IO.Path.Combine(baseDir, "Assets", "Models", "Map", "map.obj");
                 if (System.IO.File.Exists(mapPath))
                     _mapModel = ObjMesh.Load(GraphicsDevice, mapPath);
@@ -864,8 +871,9 @@ namespace Deadzone2D
             var weapon = _weapons[_weaponIndex];
             if (_weaponIndex < _gunModels.Length && _gunModels[_weaponIndex] != null)
             {
-                var vmWorld = Matrix.CreateTranslation(.25f, -.30f, -1.2f);
-                DrawObj(_gunModels[_weaponIndex], vmWorld, null, new Color(215, 222, 235));
+                var vmWorld = Matrix.CreateFromYawPitchRoll(MathHelper.ToRadians(62f), MathHelper.ToRadians(-12f), MathHelper.ToRadians(-6f)) *
+                              Matrix.CreateTranslation(.28f - _ads * .20f, -.32f + _ads * .12f, -.9f + _recoil * .18f);
+                DrawObj(_gunModels[_weaponIndex], vmWorld, _weaponTex, Color.White);
             }
             if (_reloadT > 0)
             {
