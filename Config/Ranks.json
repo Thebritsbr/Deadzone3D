@@ -1,0 +1,12 @@
+[
+  { "Level": 1,  "Name": "Bronze",      "Xp": 0,    "Color": "#C07A45", "Description": "Deadzone Recruit." },
+  { "Level": 2,  "Name": "Iron",    "Xp": 100,  "Color": "#8B979F", "Description": "First matches completed." },
+  { "Level": 3,  "Name": "Silver",    "Xp": 250,  "Color": "#B8C4CE", "Description": "Consistent player." },
+  { "Level": 4,  "Name": "Gold",      "Xp": 500,  "Color": "#F5C542", "Description": "Field veteran." },
+  { "Level": 5,  "Name": "Diamond",  "Xp": 850,  "Color": "#55D6F0", "Description": "Sharp tactics." },
+  { "Level": 6,  "Name": "Platinum",   "Xp": 1300, "Color": "#76C4D4", "Description": "Lobby elite." },
+  { "Level": 7,  "Name": "Ascendant", "Xp": 1900, "Color": "#B478FF", "Description": "Above average." },
+  { "Level": 8,  "Name": "Immortal",  "Xp": 2700, "Color": "#FF4655", "Description": "Hard to take down." },
+  { "Level": 9,  "Name": "Radiant",   "Xp": 3800, "Color": "#FF8A4C", "Description": "Top of the ranking." },
+  { "Level": 10, "Name": "Legend",    "Xp": 5200, "Color": "#FFD76A", "Description": "Deadzone2D legend." }
+]
