@@ -41,6 +41,47 @@ namespace Deadzone2D
             for (int i = 0; i < _maps.Count; i++)
                 g.FillEllipse(Br(i == _mapIndex ? Red : A(Line, 220)), mode.Right - 56 - i * 12, mode.Y + 8, 6, 6);
 
+            // ---------- More Modes ----------
+            var moreBtn = new Rectangle(mode.Right + 8, y0, 110, 64);
+            Reg(moreBtn, "moreModes");
+            float mh2 = Hv("moreModes");
+            using (var mp = Chamfer(moreBtn, 10, true, false, true, false))
+            {
+                g.FillPath(Br(Mix(A(Panel, 235), A(PanelHi, 245), mh2 * .6f)), mp);
+                g.DrawPath(Pn(Mix(Line, Red, mh2), 1f), mp);
+            }
+            Spaced(g, "MORE", FTiny, Red, moreBtn.X + 55, moreBtn.Y + 16, 3f, StringAlignment.Center);
+            Spaced(g, "MODES", FTiny, Ink, moreBtn.X + 55, moreBtn.Y + 36, 2f, StringAlignment.Center);
+
+            if (_moreModesOpen)
+            {
+                var panel = new Rectangle(moreBtn.X, moreBtn.Bottom + 8, 230, 20 + 4 * 40);
+                using (var pp = Chamfer(panel, 10, true, false, true, false))
+                {
+                    g.FillPath(Br(A(Panel, 245)), pp);
+                    g.DrawPath(Pn(Red, 1f), pp);
+                }
+                Spaced(g, "ALL MODES", FTiny, Red, panel.X + 16, panel.Y + 6, 2f);
+                var quick = new[]
+                {
+                    ("TREINAMENTO", "Training", 1),
+                    ("DEAD ROYALE", "DeadRoyale", 1),
+                    ("1V1", "DealDuo", 1),
+                    ("2V2", "DealDuo", 2)
+                };
+                for (int i = 0; i < quick.Length; i++)
+                {
+                    var row = new Rectangle(panel.X + 8, panel.Y + 20 + i * 40, panel.Width - 16, 34);
+                    Reg(row, "quickMode:" + i);
+                    using (var rp = Chamfer(row, 6, true, false, true, false))
+                    {
+                        g.FillPath(Br(A(Hv("quickMode:" + i) > .01f ? Red : PanelHi, 235)), rp);
+                        g.DrawPath(Pn(A(Line, 200), 1f), rp);
+                    }
+                    Txt(g, quick[i].Item1, FSmall, Ink, new RectangleF(row.X + 14, row.Y + 7, row.Width - 24, 20));
+                }
+            }
+
             // ---------- tamanho de equipe ----------
             int under;
             if (isRoyale || isDeal)

@@ -231,6 +231,7 @@ namespace Deadzone2D
         private readonly List<GameMap> _maps = new();
         private GameplayConfig _rules = new();
         private int _mapIndex;
+        private bool _moreModesOpen;
         private int _teamSize = 2;        // Deal Duo: 1v1 ou 2v2
         private int _royaleSquad = 1;     // Dead Royale: solo/dupla/trio/squad
         private GameSession? _g;
@@ -1727,6 +1728,29 @@ namespace Deadzone2D
                 case "specNext": CycleSpectate(1); break;
                 case "skipCountdown": _g?.SkipCountdown(); break;
                 case "reload": if (_g != null) _g.TryReload(_g.Player); break;
+                case "moreModes": _moreModesOpen = !_moreModesOpen; break;
+                case string qm when qm.StartsWith("quickMode:", StringComparison.OrdinalIgnoreCase):
+                {
+                    if (int.TryParse(qm.Substring(10), out int qi))
+                    {
+                        var quick = new[]
+                        {
+                            ("TREINAMENTO", "Training", 1),
+                            ("DEAD ROYALE", "DeadRoyale", 1),
+                            ("1V1", "DealDuo", 1),
+                            ("2V2", "DealDuo", 2)
+                        };
+                        if (qi >= 0 && qi < quick.Length)
+                        {
+                            int idx = _maps.FindIndex(m => string.Equals(m.Mode, quick[qi].Item2, StringComparison.OrdinalIgnoreCase));
+                            if (idx >= 0) { _mapIndex = idx; _map = _maps[idx]; }
+                            SetSquadSize(quick[qi].Item3);
+                            ShowToast("Modo: " + quick[qi].Item1);
+                        }
+                    }
+                    _moreModesOpen = false;
+                    break;
+                }
                 case "mode": ShowToast("Use as setas para trocar de mapa"); break;
                 case "invite":
                 {
@@ -1805,6 +1829,10 @@ namespace Deadzone2D
             {
                 _teamSize = n <= 1 ? 1 : 2;
                 ShowToast("Deal Duo: " + (_teamSize == 1 ? "1v1" : "2v2"));
+            }
+            else if (_map.Mode == "Training")
+            {
+                ShowToast("Treinamento: prática com bots");
             }
         }
 

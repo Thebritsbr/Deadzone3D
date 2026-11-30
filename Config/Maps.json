@@ -1,6 +1,17 @@
 {
   "Maps": [
     {
+      "Id": "training",
+      "Name": "Treinamento",
+      "Mode": "Training",
+      "Type": "Prática com bots",
+      "SizeX": 2048,
+      "SizeY": 1280,
+      "MaxWins": 0,
+      "TeamSize": 1,
+      "SpawnVehicles": []
+    },
+    {
       "Id": "deal_duo",
       "Name": "Deal Duo",
       "Mode": "DealDuo",
