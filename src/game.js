@@ -13,13 +13,13 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 app.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x100b1c);
-scene.fog = new THREE.Fog(0x100b1c, 40, 85);
+scene.background = new THREE.Color(0x140a10);
+scene.fog = new THREE.Fog(0x140a10, 40, 85);
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 240);
 camera.position.set(1.2, 4.2, -7);
 camera.lookAt(0, 1.5, 5);
 const lobbyScene = new THREE.Scene();
-lobbyScene.background = new THREE.Color(0x140d20);
+lobbyScene.background = new THREE.Color(0x1b0d13);
 const lobbyCamera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 100);
 lobbyCamera.position.set(0, 4.1, 11);
 lobbyCamera.lookAt(0, 1.45, 0);
@@ -27,7 +27,7 @@ lobbyScene.add(new THREE.HemisphereLight(0xc8d9e8, 0x172129, 1.5));
 const lobbyKey = new THREE.DirectionalLight(0xffe6d5, 2.2);
 lobbyKey.position.set(-5, 9, 6);
 lobbyScene.add(lobbyKey);
-const lobbyRim = new THREE.PointLight(0xa568ff, 25, 16);
+const lobbyRim = new THREE.PointLight(0xff4655, 25, 16);
 lobbyRim.position.set(3.2, 4, -2);
 lobbyScene.add(lobbyRim);
 const lobbyFill = new THREE.PointLight(0x4dc9f0, 18, 14);
@@ -42,11 +42,11 @@ sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.camera.left = -32; sun.shadow.camera.right = 32;
 sun.shadow.camera.top = 32; sun.shadow.camera.bottom = -32;
 scene.add(sun);
-const accentLight = new THREE.PointLight(0xa568ff, 1.3, 32);
+const accentLight = new THREE.PointLight(0xff4655, 1.3, 32);
 accentLight.position.set(-10, 6, -8);
 scene.add(accentLight);
 
-const COLORS = { accent: 0xa568ff, ink: 0xece8e1, blue: 0x4dc9f0, amber: 0xf5c542 };
+const COLORS = { accent: 0xff4655, ink: 0xece8e1, blue: 0x4dc9f0, amber: 0xf5c542 };
 const arena = new THREE.Group();
 scene.add(arena);
 const islandProps = new THREE.Group();
@@ -88,7 +88,7 @@ lobbyPlatform.castShadow = true;
 lobbyPlatform.receiveShadow = true;
 lobbyScene.add(lobbyPlatform);
 const lobbyPlatformRing = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.045, 8, 64),
-  new THREE.MeshStandardMaterial({ color: 0xa568ff, emissive: 0x321a51, metalness: 0.38, roughness: 0.36 }));
+  new THREE.MeshStandardMaterial({ color: 0xff4655, emissive: 0x5c1119, metalness: 0.38, roughness: 0.36 }));
 lobbyPlatformRing.rotation.x = Math.PI / 2;
 lobbyPlatformRing.position.set(3.2, 0.21, 0);
 lobbyScene.add(lobbyPlatformRing);
@@ -329,7 +329,7 @@ const ring = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.25, 32),
   new THREE.MeshBasicMaterial({ color: COLORS.blue, side: THREE.DoubleSide, transparent: true, opacity: 0.8 }));
 ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; scene.add(ring);
 
-const enemyColors = { body: COLORS.accent, accent: 0x48266f, skin: 0xb98c72 };
+const enemyColors = { body: COLORS.accent, accent: 0x551c2a, skin: 0xb98c72 };
 const remoteColors = { body: COLORS.blue, accent: 0x2a8fb5, skin: 0xd8b89a };
 const bulletGeo = new THREE.SphereGeometry(0.22, 8, 8);
 const bulletMat = new THREE.MeshBasicMaterial({ color: COLORS.amber });
@@ -363,7 +363,7 @@ function configureArena(mapId) {
   const scale = map.radius / 24;
   const palettes = {
     quarry: { sky: 0x171b1b, ground: 0x24251f, structure: 0x33352f, cover: 0x554b39, accent: 0xc07b43, vehicle: 0x554038 },
-    district: { sky: 0x100b1c, ground: 0x18232f, structure: 0x2a3742, cover: 0x3a3028, accent: 0xb45b36, vehicle: 0x5a2730 },
+    district: { sky: 0x140a10, ground: 0x18232f, structure: 0x2a3742, cover: 0x3a3028, accent: 0xb45b36, vehicle: 0x5a2730 },
     redline: { sky: 0x211815, ground: 0x28211e, structure: 0x40342c, cover: 0x514034, accent: 0xd16b3f, vehicle: 0x694234 },
     outbreak: { sky: 0x121f1c, ground: 0x1d2825, structure: 0x2b3932, cover: 0x354337, accent: 0x8f9b57, vehicle: 0x38483d }
   };
@@ -550,7 +550,7 @@ function endGame() {
 }
 
 function createWarplane(team = []) {
-  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x4b2b68, metalness: 0.48, roughness: 0.36 });
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x8f2333, metalness: 0.48, roughness: 0.36 });
   const stripeMat = new THREE.MeshStandardMaterial({ color: 0x14191d, metalness: 0.38, roughness: 0.38 });
   const glass = new THREE.MeshStandardMaterial({ color: 0x162c36, metalness: 0.36, roughness: 0.24, transparent: true, opacity: 0.82 });
   const cabinMat = new THREE.MeshStandardMaterial({ color: 0x20282c, metalness: 0.5, roughness: 0.54 });
@@ -582,7 +582,7 @@ function createWarplane(team = []) {
   propBox(plane, 21.8, 0.08, 0.12, stripeMat, 0, 0.19, 0.42);
   for (const side of [-1, 1]) {
     const navLight = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 8), new THREE.MeshStandardMaterial({
-      color: side < 0 ? 0xa568ff : 0x3ddc97, emissive: side < 0 ? 0x4d2676 : 0x126c42, emissiveIntensity: 0.85
+      color: side < 0 ? 0xff4655 : 0x3ddc97, emissive: side < 0 ? 0x851d26 : 0x126c42, emissiveIntensity: 0.85
     }));
     navLight.position.set(side * 11.25, 0.15, 0.32); plane.add(navLight);
     const nacelle = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.7, 2.1, 18), cabinMat);
@@ -681,7 +681,7 @@ function createWarplane(team = []) {
 }
 
 function createParachute() {
-  const panelMats = [0x542f79, 0xece8e1, 0x202a30, 0xa568ff].map(color =>
+  const panelMats = [0x5a2531, 0xece8e1, 0x202a30, 0xff4655].map(color =>
     new THREE.MeshStandardMaterial({ color, roughness: 0.64, metalness: 0.05, side: THREE.DoubleSide }));
   const trimMat = new THREE.MeshStandardMaterial({ color: 0x171d20, metalness: 0.24, roughness: 0.58 });
   const lineMat = new THREE.LineBasicMaterial({ color: 0xe6e1d8 });
