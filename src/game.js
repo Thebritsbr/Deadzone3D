@@ -918,7 +918,7 @@ function loop(now) {
   const moving = dx !== 0 || dz !== 0;
   if (moving) {
     const len = Math.hypot(dx, dz);
-    const speed = (sprint ? 8.2 : 5.4) * dt;
+    const speed = (sprint ? 8.2 : 5.4) * (aiming ? 0.62 : 1) * dt;
     dx /= len; dz /= len;
     const nx = player.position.x + dx * speed, nz = player.position.z + dz * speed;
     if (!blocked(nx, player.position.z) && !blockedByActors(nx, player.position.z)) {
