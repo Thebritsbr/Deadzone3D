@@ -10,6 +10,7 @@ DeadzoneSetup_*.exe
 !.env.example
 **/Google.json
 **/google.json
+**/Mail.json
 **/*credentials*.json
 **/*service-account*.json
 **/*service_account*.json
@@ -20,3 +21,4 @@ DeadzoneSetup_*.exe
 # Build outputs
 **/bin/
 **/obj/
+dist-csharp/

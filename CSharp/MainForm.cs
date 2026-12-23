@@ -119,7 +119,7 @@ namespace Deadzone2D
 
         private Account? _account;
         private bool _accountInputsReady;
-        private bool _profileOpen, _notifOpen, _adminOpen, _adminAuthed, _addFriendOpen, _squadOpen;
+        private bool _profileOpen, _notifOpen, _adminOpen, _adminAuthed, _addFriendOpen, _squadOpen, _modePickerOpen;
         private bool _notifyUiOpen, _announceUiOpen, _giveOpen, _adminGmailOpen, _rankInfoOpen;
         private int _langSelected;
         private bool _langConfirmOpen;
@@ -233,6 +233,7 @@ namespace Deadzone2D
         private int _mapIndex;
         private int _teamSize = 2;        // Deal Duo: 1v1 ou 2v2
         private int _royaleSquad = 1;     // Dead Royale: solo/dupla/trio/squad
+        private int _partySize = 1;
         private GameSession? _g;
         private GameMap _map = new();
         private bool _inGame;
@@ -1136,11 +1137,17 @@ namespace Deadzone2D
                 {
                     string inviterId = raw.Substring(2);
                     var inviter = AccountStore.FindByUserId(inviterId);
+                    if (_squadOpen && _groupMembers.Count >= _partySize)
+                    {
+                        ShowToast("Your group is full for the selected party size.");
+                        return;
+                    }
                     if (_account != null) AccountStore.AcceptGroupInvite(_account, inviterId);
-                    if (_squadOpen && _groupMembers.Count < 4 && inviter != null)
-                        _groupMembers.Add(inviter.Nick);
+                    if (_squadOpen && inviter != null) _groupMembers.Add(inviter.Nick);
                     LoadFriendsFromAccount();
-                    ShowToast("Joined " + (inviter?.Nick ?? inviterId) + "'s group.");
+                    ShowToast(_squadOpen
+                        ? "Joined " + (inviter?.Nick ?? inviterId) + "'s group."
+                        : "Group invite accepted for " + (inviter?.Nick ?? inviterId) + ".");
                     return;
                 }
                 string uid = raw;
@@ -1397,7 +1404,13 @@ namespace Deadzone2D
                 case "matchFind":
                     if (!_online) { ShowToast("Sign in online first."); break; }
                     _queueing = !_queueing;
-                    if (_queueing) OnlineClient.Send("queue:join", new { mode = _playWithMobile ? "mobile" : "computer", teamSize = 1 });
+                    if (_queueing) OnlineClient.Send("queue:join", new
+                    {
+                        mode = _playWithMobile ? "mobile" : "computer",
+                        teamSize = _partySize,
+                        gameMode = CurrentLobbyQueueMode(),
+                        map = _map.Id
+                    });
                     else OnlineClient.Send("queue:leave");
                     ShowToast(_queueing ? "Searching for a match..." : "Search cancelled.");
                     break;
@@ -1661,6 +1674,7 @@ namespace Deadzone2D
                 case "squadCreate":
                     _squadOpen = true;
                     ResetGroup();
+                    _partySize = Math.Clamp(_partySize, 1, LobbyPartyCapacity());
                     ShowToast("Group created. Use INVITE to add friends.");
                     break;
                 case "squadLeave":
@@ -1702,11 +1716,21 @@ namespace Deadzone2D
                     else { _queue = !_queue; if (_queue) _queueSw.Restart(); else _queueSw.Reset(); }
                     break;
                 case "mapNext":
-                    if (_maps.Count > 0) { _mapIndex = (_mapIndex + 1) % _maps.Count; _map = _maps[_mapIndex]; ShowToast(_map.Name + " • " + _map.Type); }
+                    ChangeLobbyMap(1);
                     break;
                 case "mapPrev":
-                    if (_maps.Count > 0) { _mapIndex = (_mapIndex - 1 + _maps.Count) % _maps.Count; _map = _maps[_mapIndex]; ShowToast(_map.Name + " • " + _map.Type); }
+                    ChangeLobbyMap(-1);
                     break;
+                case "modePickerOpen": _modePickerOpen = true; break;
+                case "modePickerClose": _modePickerOpen = false; break;
+                case "modePick1v1":
+                case "modePick2v2":
+                case "modePickSquad":
+                case "modePickRoyale": SelectLobbyMode(id); break;
+                case "partySize1": SetPartySize(1); break;
+                case "partySize2": SetPartySize(2); break;
+                case "partySize3": SetPartySize(3); break;
+                case "partySize4": SetPartySize(4); break;
                 case "size1": SetSquadSize(1); break;
                 case "size2": SetSquadSize(2); break;
                 case "size3": SetSquadSize(3); break;
@@ -1731,7 +1755,7 @@ namespace Deadzone2D
                 case "invite":
                 {
                     if (!_squadOpen) { ShowToast("Crie um grupo primeiro."); break; }
-                    if (_groupMembers.Count >= 4) { ShowToast("Grupo completo (4 jogadores)."); break; }
+                    if (_groupMembers.Count >= _partySize) { ShowToast("Group is full for the selected party size."); break; }
                     var cand = _friendList.FirstOrDefault(f => !_groupMembers.Contains(f.Name));
                     if (cand == null) { ShowToast("Add friends to invite."); _friendsOpen = true; break; }
                     var target = AccountStore.FindByUserId(cand.UserId);
@@ -1798,12 +1822,26 @@ namespace Deadzone2D
         {
             if (_map.Mode == "DeadRoyale")
             {
-                _royaleSquad = Math.Clamp(n, 1, 4);
+                n = Math.Clamp(n, 1, 4);
+                if (_squadOpen && _groupMembers.Count > n)
+                {
+                    ShowToast("Leave a group member before choosing a smaller squad.");
+                    return;
+                }
+                _royaleSquad = n;
+                _partySize = n;
                 ShowToast("Dead Royale: " + (_royaleSquad == 1 ? "SOLO" : _royaleSquad == 2 ? "DUPLA" : _royaleSquad == 3 ? "TRIO" : "SQUAD"));
             }
             else if (_map.Mode == "DealDuo")
             {
-                _teamSize = n <= 1 ? 1 : 2;
+                int next = n <= 1 ? 1 : 2;
+                if (_squadOpen && _groupMembers.Count > next)
+                {
+                    ShowToast("Leave a group member before choosing a smaller mode.");
+                    return;
+                }
+                _teamSize = next;
+                _partySize = Math.Clamp(_partySize, 1, next);
                 ShowToast("Deal Duo: " + (_teamSize == 1 ? "1v1" : "2v2"));
             }
         }

@@ -45,11 +45,10 @@ Push-Location (Join-Path $root 'CSharp')
 dotnet publish Deadzone3DApp.csproj -c Release -r win-x64 --self-contained true -o $out 2>&1 | Select-Object -Last 3
 Pop-Location
 
-# Real credentials are injected from user profile only — never committed.
-foreach ($pair in @(@('Google.json'), @('Mail.json'))) {
-  $name = $pair[0]
-  $src = @((Join-Path $env:LOCALAPPDATA "Deadzone3D\$name"), (Join-Path $env:LOCALAPPDATA "Deadzone2D\$name"), (Join-Path 'C:\Users\pc\OneDrive\Desktop\DeadzoneAPS\Deadzone2D\DeadzoneWin\App\Config' $name)) | Where-Object { Test-Path $_ } | Select-Object -First 1
-  if ($src) { Copy-Item -LiteralPath $src -Destination (Join-Path $out "Config\$name") -Force; "injected $name" }
+# Keep machine-specific OAuth and email settings out of installers and releases.
+foreach ($name in @('Google.json', 'Mail.json')) {
+  $localConfig = Join-Path $out "Config\$name"
+  if (Test-Path $localConfig) { Remove-Item -LiteralPath $localConfig -Force; "excluded $name" }
 }
 
 & $iscc $iss 2>&1 | Select-Object -Last 2

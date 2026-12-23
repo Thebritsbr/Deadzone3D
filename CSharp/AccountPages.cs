@@ -1766,9 +1766,10 @@ namespace Deadzone2D
         {
             if (!_squadOpen) return;
             int gap = 16, cw = 190, ch = 200;
-            int total = cw * 4 + gap * 3;
+            int n = Math.Clamp(_partySize, 1, 4);
+            int total = cw * n + gap * (n - 1);
             int x = (w - total) / 2; // grupo sempre centralizado
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < n; i++)
             {
                 var r = new Rectangle(x + i * (cw + gap), y, cw, ch);
                 bool filled = _groupMembers.Count > i;

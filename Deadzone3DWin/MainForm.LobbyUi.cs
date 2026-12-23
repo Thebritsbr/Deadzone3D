@@ -41,6 +41,9 @@ namespace Deadzone2D
             for (int i = 0; i < _maps.Count; i++)
                 g.FillEllipse(Br(i == _mapIndex ? Red : A(Line, 220)), mode.Right - 56 - i * 12, mode.Y + 8, 6, 6);
 
+            var chooseMode = new Rectangle(cx - 230, mode.Bottom + 8, 460, 38);
+            Button(g, chooseMode, "modePickerOpen", "CHOOSE MODE  ·  " + CurrentLobbyModeLabel(), true, FTiny, 2f);
+
             // ---------- tamanho de equipe ----------
             int under;
             if (isRoyale || isDeal)
@@ -48,7 +51,7 @@ namespace Deadzone2D
                 string[] labels = isRoyale ? new[] { "SOLO", "DUO", "TRIO", "SQUAD" } : new[] { "1V1", "2V2" };
                 int bw = 96, gap2 = 8;
                 int total = labels.Length * bw + (labels.Length - 1) * gap2;
-                int sx = cx - total / 2, sy = mode.Bottom + 12;
+                int sx = cx - total / 2, sy = chooseMode.Bottom + 10;
                 for (int i = 0; i < labels.Length; i++)
                 {
                     bool active = isRoyale ? _royaleSquad == i + 1 : _teamSize == i + 1;
@@ -58,8 +61,8 @@ namespace Deadzone2D
             }
             else
             {
-                Spaced(g, "SQUAD 4V4", FLabel, Dim, cx, mode.Bottom + 26, 3f, StringAlignment.Center);
-                under = mode.Bottom + 40;
+                Spaced(g, "DEAD SQUAD  ·  4V4", FLabel, Dim, cx, chooseMode.Bottom + 24, 3f, StringAlignment.Center);
+                under = chooseMode.Bottom + 38;
             }
 
             // ---------- START ----------
@@ -75,7 +78,18 @@ namespace Deadzone2D
                 _queueing ? "CANCEL SEARCH" : "FIND MATCH", true, FTiny, 1.8f);
 
             // ---------- grupo ou cartão do jogador ----------
-            if (_squadOpen) DrawSquadRow(g, w, py + 38 + 8);
+            if (_squadOpen)
+            {
+                int sizeY = py + 40;
+                Spaced(g, $"PLAYERS TOGETHER  ·  {_groupMembers.Count}/{_partySize}", FTiny, Dim, cx - 162, sizeY + 15, 2f);
+                int partyMax = LobbyPartyCapacity();
+                int bw = 54, gap = 8, total = partyMax * bw + (partyMax - 1) * gap;
+                int sx = cx + 8 - total / 2;
+                for (int i = 1; i <= partyMax; i++)
+                    SizeBtn(g, new Rectangle(sx + (i - 1) * (bw + gap), sizeY, bw, 30), "partySize" + i,
+                        i + "P", _partySize == i);
+                DrawSquadRow(g, w, sizeY + 36);
+            }
             else LbPlayerCard(g, cx, py + 38 + 30, h);
 
             // ---------- aviso de atualização (rodapé, não cobre mais os botões) ----------
@@ -89,6 +103,127 @@ namespace Deadzone2D
                 }
                 Txt(g, _updateNotice, FTiny, Ink, new RectangleF(nr.X + 14, nr.Y, nr.Width - 140, nr.Height));
                 Button(g, new Rectangle(nr.Right - 122, nr.Y + 6, 114, 32), "viewUpd", "UPDATE", true, FTiny, 1.5f);
+            }
+            if (_modePickerOpen) DrawModePicker(g, w, h);
+        }
+
+        private string CurrentLobbyModeLabel() => _map.Mode switch
+        {
+            "DealDuo" => _teamSize == 1 ? "1V1" : "2V2",
+            "SquadBattle" => "DEAD SQUAD",
+            "DeadRoyale" => "DEAD ROYALE",
+            _ => _map.Name.ToUpperInvariant()
+        };
+
+        private int LobbyPartyCapacity() => _map.Mode == "DealDuo" ? _teamSize : 4;
+
+        private string CurrentLobbyQueueMode() => _map.Mode switch
+        {
+            "DealDuo" => _teamSize == 1 ? "1v1" : "2v2",
+            "SquadBattle" => "squad",
+            "DeadRoyale" => "royale",
+            _ => "1v1"
+        };
+
+        private string CurrentLobbyModeId() => _map.Mode switch
+        {
+            "DealDuo" => _teamSize == 1 ? "modePick1v1" : "modePick2v2",
+            "SquadBattle" => "modePickSquad",
+            "DeadRoyale" => "modePickRoyale",
+            _ => ""
+        };
+
+        private void SelectLobbyMode(string id)
+        {
+            string target = id switch
+            {
+                "modePick1v1" or "modePick2v2" => "DealDuo",
+                "modePickSquad" => "SquadBattle",
+                "modePickRoyale" => "DeadRoyale",
+                _ => ""
+            };
+            int capacity = id == "modePick1v1" ? 1 : id == "modePick2v2" ? 2 : 4;
+            if (target.Length == 0) return;
+            if (_squadOpen && _groupMembers.Count > capacity)
+            {
+                ShowToast("Leave a player from the group before changing to this mode.");
+                return;
+            }
+            int next = _maps.FindIndex(m => string.Equals(m.Mode, target, StringComparison.OrdinalIgnoreCase));
+            if (next < 0) { ShowToast("This mode is unavailable in the current map data."); return; }
+            _mapIndex = next;
+            _map = _maps[next];
+            if (target == "DealDuo") _teamSize = id == "modePick1v1" ? 1 : 2;
+            _partySize = Math.Clamp(_partySize, Math.Max(1, _groupMembers.Count), capacity);
+            if (target == "DeadRoyale") _royaleSquad = _partySize;
+            _modePickerOpen = false;
+            ShowToast("Mode selected: " + CurrentLobbyModeLabel());
+        }
+
+        private void ChangeLobbyMap(int delta)
+        {
+            if (_maps.Count == 0) return;
+            int next = (_mapIndex + delta + _maps.Count) % _maps.Count;
+            GameMap nextMap = _maps[next];
+            int capacity = nextMap.Mode == "DealDuo" ? _teamSize : 4;
+            if (_squadOpen && _groupMembers.Count > capacity)
+            {
+                ShowToast("Leave a group member before changing to this mode.");
+                return;
+            }
+            _mapIndex = next;
+            _map = nextMap;
+            _partySize = Math.Clamp(_partySize, Math.Max(1, _groupMembers.Count), capacity);
+            if (_map.Mode == "DeadRoyale") _royaleSquad = _partySize;
+            ShowToast(_map.Name + " • " + _map.Type);
+        }
+
+        private void SetPartySize(int size)
+        {
+            int capacity = LobbyPartyCapacity();
+            size = Math.Clamp(size, 1, capacity);
+            if (size < _groupMembers.Count)
+            {
+                ShowToast("Leave a group member before reducing the party size.");
+                return;
+            }
+            _partySize = size;
+            if (_map.Mode == "DeadRoyale") _royaleSquad = size;
+            ShowToast(size + (size == 1 ? " player selected." : " players selected."));
+        }
+
+        private void DrawModePicker(Graphics g, int w, int h)
+        {
+            var full = new Rectangle(0, 0, w, h);
+            Reg(full, "modePickerClose");
+            g.FillRectangle(Br(A(Color.Black, 190)), full);
+            int cx = w / 2, cy = h / 2;
+            var panel = new Rectangle(cx - 360, cy - 190, 720, 380);
+            using (var p = Chamfer(panel, 18, true, false, true, false))
+            {
+                g.FillPath(Br(A(Panel, 250)), p);
+                g.DrawPath(Pn(A(Line, 240), 1.4f), p);
+            }
+            Spaced(g, "DEADZONE OPERATIONS", FTiny, Red, panel.X + 28, panel.Y + 28, 3f);
+            Txt(g, "CHOOSE MODE", VName, Ink, new RectangleF(panel.X + 28, panel.Y + 42, 520, 36));
+            Button(g, new Rectangle(panel.Right - 54, panel.Y + 22, 34, 34), "modePickerClose", "×", false, FMid, 0f);
+
+            var modes = new[]
+            {
+                ("modePick1v1", "1V1", "DEAL DUO · SOLO PLAYER"),
+                ("modePick2v2", "2V2", "DEAL DUO · TWO PLAYERS"),
+                ("modePickSquad", "DEAD SQUAD", "TEAM COMBAT · 4V4"),
+                ("modePickRoyale", "DEAD ROYALE", "DROP IN · BE THE LAST SQUAD")
+            };
+            int cw = 322, ch = 104, gap = 14, left = panel.X + 24, top = panel.Y + 96;
+            for (int i = 0; i < modes.Length; i++)
+            {
+                int col = i % 2, row = i / 2;
+                var r = new Rectangle(left + col * (cw + gap), top + row * (ch + gap), cw, ch);
+                bool selected = CurrentLobbyModeId() == modes[i].Item1;
+                Button(g, r, modes[i].Item1, modes[i].Item2, selected, VName, 2f);
+                Spaced(g, modes[i].Item3, FTiny, selected ? A(Ink, 220) : Dim,
+                    r.X + 18, r.Bottom - 22, 1.7f);
             }
         }
 
