@@ -29723,6 +29723,15 @@ void main() {
     propBox(arena, 0.86, 1.9, 0.1, trimMat, x, 0.98, frontZ);
     propBox(arena, 0.66, 1.68, 0.12, coverMat, x, 0.86, frontZ + 0.055);
     propBox(arena, 0.08, 0.08, 0.05, coverAccentMat, x + 0.22, 0.9, frontZ + 0.13);
+    propBox(arena, Math.min(w * 0.48, 2.8), 0.34, 0.13, trimMat, x, h * 0.72, frontZ + 0.07);
+    propBox(arena, Math.min(w * 0.42, 2.3), 0.08, 0.035, coverAccentMat, x, h * 0.72, frontZ + 0.15);
+    for (const side of [-1, 1]) {
+      const vent = propBox(arena, 0.54, 0.24, 0.42, trimMat, x + side * w * 0.28, h + 0.21, z);
+      vent.rotation.y = side * 0.18;
+      for (let rib = 0; rib < 3; rib++) {
+        propBox(arena, 0.42, 0.025, 0.035, frameMat, x + side * w * 0.28, h + 0.32 + rib * 0.045, z + 0.22);
+      }
+    }
     walls.push({ mesh: core, box: new Box3().setFromObject(core) });
   }
   [[-17, -17, 7, 6, 4], [17, -17, 7, 6, 4], [-17, 17, 7, 6, 4], [17, 17, 7, 6, 4]].forEach((args) => addBuilding(...args));
@@ -29745,6 +29754,17 @@ void main() {
     }
     propBox(car, 2.48, 0.18, 0.18, trimMat, 0, 0.4, 2.11);
     propBox(car, 2.48, 0.18, 0.18, trimMat, 0, 0.4, -2.11);
+    propBox(car, 1.1, 0.22, 0.09, trimMat, 0, 0.55, 2.17);
+    propBox(car, 0.72, 0.12, 0.06, tireHubMat, 0, 0.6, 2.22);
+    for (const side of [-1, 1]) {
+      propBox(car, 0.48, 0.2, 0.1, new MeshStandardMaterial({ color: 15325595, emissive: 9204027, emissiveIntensity: 0.32 }), side * 0.82, 0.79, 2.11);
+      propBox(car, 0.38, 0.15, 0.08, new MeshStandardMaterial({ color: 9180960, emissive: 3999755, emissiveIntensity: 0.22 }), side * 0.9, 0.65, -2.12);
+      propBox(car, 0.08, 0.16, 2.6, trimMat, side * 0.84, 1.68, -0.16);
+    }
+    propBox(car, 1.48, 0.08, 1.55, trimMat, 0, 1.69, -0.1);
+    const roofLamp = new Mesh(new BoxGeometry(0.42, 0.08, 0.12), new MeshStandardMaterial({ color: 5097968, emissive: 1863815, emissiveIntensity: 0.42 }));
+    roofLamp.position.set(0, 1.78, -0.1);
+    car.add(roofLamp);
     for (const side of [-1, 1]) {
       propBox(car, 0.32, 0.18, 0.12, coverAccentMat, side * 0.78, 0.64, 2.13);
     }
@@ -30142,6 +30162,24 @@ void main() {
     nose.rotation.x = -Math.PI / 2;
     nose.position.z = 8.25;
     plane.add(nose);
+    propBox(plane, 6.7, 0.24, 1.55, bodyMat, 0, 0.04, -6.85);
+    propBox(plane, 0.25, 1.75, 1.7, stripeMat, 0, 0.95, -6.88);
+    propBox(plane, 21.8, 0.08, 0.12, stripeMat, 0, 0.19, 0.42);
+    for (const side of [-1, 1]) {
+      const navLight = new Mesh(new SphereGeometry(0.18, 12, 8), new MeshStandardMaterial({
+        color: side < 0 ? 16729685 : 4054167,
+        emissive: side < 0 ? 8723750 : 1207362,
+        emissiveIntensity: 0.85
+      }));
+      navLight.position.set(side * 11.25, 0.15, 0.32);
+      plane.add(navLight);
+      const nacelle = new Mesh(new CylinderGeometry(0.58, 0.7, 2.1, 18), cabinMat);
+      nacelle.rotation.x = Math.PI / 2;
+      nacelle.position.set(side * 6.4, -0.18, 2.52);
+      nacelle.castShadow = true;
+      plane.add(nacelle);
+      propBox(plane, 0.25, 0.18, 1.6, stripeMat, side * 6.4, -0.18, 2.5);
+    }
     for (const x of [-1, 1]) {
       propBox(plane, 0.14, 2.05, 0.14, cabinMat, x * 3.15, -0.05, -6.3);
       for (const z of [-3.6, -1.2, 1.2, 3.6]) {
@@ -30180,6 +30218,13 @@ void main() {
     ramp.position.set(0, -0.82, -7.3);
     propBox(ramp, 5.6, 0.2, 3.8, bodyMat, 0, -0.1, -1.75);
     propBox(ramp, 5.5, 0.08, 0.14, stripeMat, 0, 0.02, -3.55);
+    for (const side of [-1, 1]) {
+      propBox(ramp, 0.12, 0.28, 3.8, stripeMat, side * 2.68, 0.04, -1.75);
+      const rampLight = new Mesh(new BoxGeometry(0.09, 0.1, 0.3), new MeshStandardMaterial({ color: 16106818, emissive: 9203997, emissiveIntensity: 0.55 }));
+      rampLight.position.set(side * 2.62, 0.13, -0.12);
+      ramp.add(rampLight);
+    }
+    for (let rib = 0; rib < 7; rib++) propBox(ramp, 5.1, 0.035, 0.07, cabinMat, 0, 0.015, -3.1 + rib * 0.43);
     plane.add(ramp);
     rampHinge = ramp;
     teamRigs = [];
@@ -30235,22 +30280,48 @@ void main() {
     return plane;
   }
   function createParachute() {
-    const canopyMat = new MeshStandardMaterial({ color: 12066861, roughness: 0.62, side: DoubleSide });
+    const panelMats = [12066861, 15526113, 2107952, 16729685].map((color) => new MeshStandardMaterial({ color, roughness: 0.64, metalness: 0.05, side: DoubleSide }));
+    const trimMat2 = new MeshStandardMaterial({ color: 1514784, metalness: 0.24, roughness: 0.58 });
     const lineMat = new LineBasicMaterial({ color: 15131096 });
     const rig = new Group();
-    const canopy = new Mesh(new SphereGeometry(3, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), canopyMat);
-    canopy.scale.set(1, 0.62, 0.82);
-    canopy.position.y = 4.1;
-    rig.add(canopy);
-    for (const x of [-2.4, -1.2, 0, 1.2, 2.4]) {
-      for (const z of [-1.6, 1.6]) {
-        const points = [
-          new Vector3(x, 4.1 + Math.sqrt(Math.max(0, 9 - x * x)) * 0.62, z * 0.82),
-          new Vector3(x * 0.12, 1.25, z * 0.08)
-        ];
-        rig.add(new Line(new BufferGeometry().setFromPoints(points), lineMat));
-      }
+    const panelCount = 12;
+    for (let i = 0; i < panelCount; i++) {
+      const panel = new Mesh(new SphereGeometry(
+        3,
+        5,
+        12,
+        i * Math.PI * 2 / panelCount,
+        Math.PI * 2 / panelCount + 8e-3,
+        0,
+        Math.PI / 2
+      ), panelMats[i % panelMats.length]);
+      panel.scale.set(1, 0.62, 0.82);
+      panel.position.y = 4.1;
+      panel.castShadow = true;
+      rig.add(panel);
     }
+    const crown = new Mesh(new SphereGeometry(0.34, 14, 8), trimMat2);
+    crown.position.y = 5.91;
+    crown.scale.set(1, 0.48, 0.82);
+    rig.add(crown);
+    for (let i = 0; i < 12; i++) {
+      const angle = i * Math.PI / 6;
+      const x = Math.cos(angle) * 2.65, z = Math.sin(angle) * 2.15;
+      const points = [
+        new Vector3(x, 4.1 + Math.sqrt(Math.max(0, 9 - x * x)) * 0.62, z * 0.82),
+        new Vector3(x * 0.12, 1.25, z * 0.08)
+      ];
+      rig.add(new Line(new BufferGeometry().setFromPoints(points), lineMat));
+    }
+    for (const x of [-0.28, 0.28]) {
+      const strap = new Mesh(new BoxGeometry(0.08, 1.1, 0.08), trimMat2);
+      strap.position.set(x, 0.78, 0);
+      strap.rotation.z = x * 0.18;
+      rig.add(strap);
+    }
+    const chestHarness = new Mesh(new BoxGeometry(0.72, 0.1, 0.09), trimMat2);
+    chestHarness.position.set(0, 0.98, 0.08);
+    rig.add(chestHarness);
     scene.add(rig);
     return rig;
   }
