@@ -20,6 +20,7 @@ namespace Deadzone2D
 
             // saldo de Dead Coins (alinhado ao centro vertical do seletor)
             DrawCoinsChip(g, new Rectangle(w - 48 - 238, y0 + 9, 238, 46), "nav:DeadRoyal");
+            DrawHeroStage(g, cx - 330, y0 + 72, .88f);
 
             // ---------- seletor de mapa/modo ----------
             var mode = new Rectangle(cx - 230, y0, 460, 64);
@@ -105,6 +106,55 @@ namespace Deadzone2D
                 Button(g, new Rectangle(nr.Right - 122, nr.Y + 6, 114, 32), "viewUpd", "UPDATE", true, FTiny, 1.5f);
             }
             if (_modePickerOpen) DrawModePicker(g, w, h);
+        }
+
+        private void DrawHeroStage(Graphics g, float cx, float top, float scale)
+        {
+            float cy = top + 205 * scale;
+            using (var glow = new SolidBrush(A(Red, 22))) g.FillEllipse(glow, cx - 126 * scale, cy - 180 * scale, 252 * scale, 330 * scale);
+            using (var ring = new Pen(A(RedHi, 110), 2f))
+                g.DrawEllipse(ring, cx - 114 * scale, cy - 170 * scale, 228 * scale, 300 * scale);
+            using (var ring = new Pen(A(Blue, 50), 1f))
+                g.DrawEllipse(ring, cx - 99 * scale, cy - 154 * scale, 198 * scale, 270 * scale);
+
+            var baseRect = new RectangleF(cx - 92 * scale, top + 370 * scale, 184 * scale, 26 * scale);
+            using (var baseGlow = new SolidBrush(A(Red, 35))) g.FillEllipse(baseGlow, baseRect.X - 18 * scale, baseRect.Y - 8 * scale, baseRect.Width + 36 * scale, baseRect.Height + 16 * scale);
+            using (var basePath = RoundRect(baseRect, 12 * scale))
+            {
+                g.FillPath(Br(A(PanelHi, 220)), basePath);
+                g.DrawPath(Pn(A(RedHi, 180), 1.4f), basePath);
+            }
+
+            PointF Pt(float x, float y) => new(cx + x * scale, top + y * scale);
+            void Poly(PointF[] points, Color c)
+            {
+                using var b = new SolidBrush(c);
+                g.FillPolygon(b, points);
+            }
+
+            // Silhueta geométrica original do operador, desenhada em camadas para o lobby.
+            Poly(new[] { Pt(-42, 287), Pt(-18, 210), Pt(18, 210), Pt(43, 287), Pt(26, 360), Pt(-28, 360) }, A(Panel, 245));
+            Poly(new[] { Pt(-25, 132), Pt(-47, 145), Pt(-62, 220), Pt(-43, 234), Pt(-20, 186) }, A(PanelHi, 255));
+            Poly(new[] { Pt(25, 132), Pt(48, 145), Pt(70, 216), Pt(50, 232), Pt(22, 184) }, A(PanelHi, 255));
+            Poly(new[] { Pt(-35, 106), Pt(-15, 95), Pt(15, 95), Pt(36, 106), Pt(49, 178), Pt(29, 219), Pt(-29, 219), Pt(-49, 178) }, A(PanelHi, 255));
+            Poly(new[] { Pt(-30, 117), Pt(0, 105), Pt(30, 117), Pt(22, 183), Pt(-22, 183) }, A(Red, 225));
+            Poly(new[] { Pt(-20, 130), Pt(20, 130), Pt(15, 166), Pt(-15, 166) }, A(BgDeep, 230));
+            Poly(new[] { Pt(-20, 182), Pt(20, 182), Pt(29, 214), Pt(-29, 214) }, A(RedHi, 220));
+            Poly(new[] { Pt(-26, 210), Pt(-2, 210), Pt(-9, 300), Pt(-18, 360), Pt(-43, 360), Pt(-40, 286) }, A(PanelHi, 255));
+            Poly(new[] { Pt(2, 210), Pt(26, 210), Pt(40, 286), Pt(43, 360), Pt(18, 360), Pt(9, 300) }, A(Panel, 255));
+            Poly(new[] { Pt(-43, 347), Pt(-15, 347), Pt(-12, 373), Pt(-52, 373) }, A(BgDeep, 255));
+            Poly(new[] { Pt(15, 347), Pt(43, 347), Pt(52, 373), Pt(12, 373) }, A(BgDeep, 255));
+            Poly(new[] { Pt(-43, 146), Pt(-59, 159), Pt(-75, 221), Pt(-59, 228), Pt(-39, 185) }, A(Red, 255));
+            Poly(new[] { Pt(43, 146), Pt(59, 159), Pt(77, 214), Pt(60, 226), Pt(39, 185) }, A(Red, 255));
+
+            using (var helmet = new SolidBrush(A(Red, 240))) g.FillEllipse(helmet, cx - 31 * scale, top + 30 * scale, 62 * scale, 66 * scale);
+            using (var face = new SolidBrush(A(Color.FromArgb(168, 132, 116), 245))) g.FillEllipse(face, cx - 23 * scale, top + 45 * scale, 46 * scale, 46 * scale);
+            using (var visor = new LinearGradientBrush(new RectangleF(cx - 26 * scale, top + 51 * scale, 52 * scale, 15 * scale), A(Blue, 255), A(RedHi, 210), 0f))
+                g.FillRectangle(visor, cx - 26 * scale, top + 51 * scale, 52 * scale, 15 * scale);
+            using (var helmetTop = new SolidBrush(A(PanelHi, 255))) g.FillEllipse(helmetTop, cx - 34 * scale, top + 22 * scale, 68 * scale, 42 * scale);
+            using (var helmetTrim = new Pen(A(RedHi, 220), 3f)) g.DrawArc(helmetTrim, cx - 34 * scale, top + 22 * scale, 68 * scale, 42 * scale, 190, 160);
+
+            Spaced(g, "OPERATOR  /  " + (_account?.Nick ?? "ROOKIE").ToUpperInvariant(), FTiny, A(Ink, 210), cx, top + 405 * scale, 2.2f, StringAlignment.Center);
         }
 
         private string CurrentLobbyModeLabel() => _map.Mode switch

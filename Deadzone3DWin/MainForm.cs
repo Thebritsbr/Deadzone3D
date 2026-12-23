@@ -18,25 +18,25 @@ namespace Deadzone2D
     {
         private const int BarH = 64;
 
-        // ---------- Paleta (cores da identidade DeadTheme) ----------
-        private static readonly Color Bg      = Color.FromArgb(15, 25, 35);    // #0F1923
-        private static readonly Color BgDeep  = Color.FromArgb(9, 15, 22);
-        private static readonly Color Panel   = Color.FromArgb(24, 35, 47);
-        private static readonly Color PanelHi = Color.FromArgb(33, 47, 62);
-        private static readonly Color Line    = Color.FromArgb(48, 62, 78);
-        private static readonly Color Red     = Color.FromArgb(255, 70, 85);   // #FF4655
-        private static readonly Color RedHi   = Color.FromArgb(255, 105, 118);
-        private static readonly Color Ink     = Color.FromArgb(236, 232, 225); // #ECE8E1
-        private static readonly Color Dim     = Color.FromArgb(139, 151, 159);
+        // ---------- Paleta (identidade hero: violeta, lilás e azul elétrico) ----------
+        private static readonly Color Bg      = Color.FromArgb(19, 13, 31);
+        private static readonly Color BgDeep  = Color.FromArgb(9, 7, 18);
+        private static readonly Color Panel   = Color.FromArgb(28, 21, 45);
+        private static readonly Color PanelHi = Color.FromArgb(44, 31, 69);
+        private static readonly Color Line    = Color.FromArgb(73, 53, 112);
+        private static readonly Color Red     = Color.FromArgb(155, 89, 255);  // marca violeta
+        private static readonly Color RedHi   = Color.FromArgb(197, 143, 255);
+        private static readonly Color Ink     = Color.FromArgb(247, 242, 255);
+        private static readonly Color Dim     = Color.FromArgb(165, 153, 188);
         private static readonly Color Green   = Color.FromArgb(61, 220, 151);
-        private static readonly Color Blue    = Color.FromArgb(76, 201, 240);
+        private static readonly Color Blue    = Color.FromArgb(77, 215, 255);
         private static readonly Color Amber   = Color.FromArgb(245, 197, 66);
         private static readonly Color OffC    = Color.FromArgb(91, 103, 112);
-        private static readonly Color FieldBg = Color.FromArgb(28, 40, 53);
+        private static readonly Color FieldBg = Color.FromArgb(25, 20, 38);
         private static readonly Color[] Pal =
         {
-            Color.FromArgb(255, 70, 85), Color.FromArgb(76, 201, 240), Color.FromArgb(61, 220, 151),
-            Color.FromArgb(245, 197, 66), Color.FromArgb(170, 120, 255), Color.FromArgb(255, 140, 66)
+            Color.FromArgb(155, 89, 255), Color.FromArgb(77, 215, 255), Color.FromArgb(61, 220, 151),
+            Color.FromArgb(245, 197, 66), Color.FromArgb(222, 115, 255), Color.FromArgb(255, 140, 66)
         };
 
         // ---------- Fontes ----------
@@ -747,7 +747,12 @@ namespace Deadzone2D
                 {
                     if (_online && OnlineClient.Connected)
                         OnlineClient.Send("match:end", new { winner = "lose" });
-                });
+                },
+                CurrentLobbyQueueMode(),
+                _partySize,
+                _guns[Math.Clamp(_gun, 0, _guns.Length - 1)].GunId,
+                _equipped.TryGetValue(_guns[Math.Clamp(_gun, 0, _guns.Length - 1)].GunId, out var equippedSkin)
+                    ? equippedSkin : "default");
 
             Hide();
             _arenaThread = new Thread(() =>
@@ -3007,84 +3012,119 @@ namespace Deadzone2D
         // ---------- Armas (Coleção) ----------
         private void DrawWeapons(Graphics g, int w, int h)
         {
-            int lx = 250, ly = BarH + 48;
-            Spaced(g, "ARSENAL", FLabel, Red, lx, ly, 4f);
+            int lx = 248, top = BarH + 30, right = w - 40;
+            Spaced(g, "HERO ARMORY  /  LOADOUT", FTiny, RedHi, lx, top, 3f);
+            Txt(g, "CHOOSE YOUR WEAPON", VTitle, Ink, new RectangleF(lx, top + 12, right - lx, 64));
+            Spaced(g, "WEAPONS", FTiny, Dim, lx, top + 92, 2.6f);
             for (int i = 0; i < _guns.Length; i++)
             {
-                var rr = new Rectangle(lx, ly + 24 + i * 62, 300, 56);
+                var rr = new Rectangle(lx, top + 108 + i * 58, 240, 52);
                 if (rr.Bottom > h - 24) break;
                 string id = "gun:" + i; Reg(rr, id);
                 float hv = Hv(id); bool sel = i == _gun;
-                g.FillRectangle(Br(sel ? A(PanelHi, 255) : A(Color.White, (int)(10 * hv))), rr);
-                if (sel) g.FillRectangle(Br(Red), rr.X, rr.Y, 4, rr.Height);
-                Txt(g, _guns[i].Name.ToUpperInvariant(), VName, sel ? Ink : Mix(Dim, Ink, hv), new RectangleF(rr.X + 22, rr.Y + 3, rr.Width - 80, 32));
-                Txt(g, $"{_guns[i].Skins.Count} SKINS", FTiny, Dim, new RectangleF(rr.X + 22, rr.Y + 35, rr.Width - 40, 16));
-                Spaced(g, (i + 1).ToString("00"), FTiny, A(Dim, sel ? 220 : 120), rr.Right - 16, rr.Y + 28, 2f, StringAlignment.Far);
+                using (var p = Chamfer(rr, 9, true, false, true, false))
+                {
+                    g.FillPath(Br(sel ? A(PanelHi, 255) : Mix(Panel, PanelHi, hv * .6f)), p);
+                    g.DrawPath(Pn(sel ? A(RedHi, 230) : A(Line, 200), sel ? 1.6f : 1f), p);
+                }
+                if (sel) g.FillRectangle(Br(Red), rr.X, rr.Y + 8, 4, rr.Height - 16);
+                g.FillEllipse(Br(A(Red, sel ? 220 : 70)), rr.X + 14, rr.Y + 17, 18, 18);
+                Txt(g, _guns[i].Name.ToUpperInvariant(), FSmallB, sel ? Ink : Mix(Dim, Ink, hv), new RectangleF(rr.X + 44, rr.Y + 4, rr.Width - 76, 23));
+                Txt(g, $"{_guns[i].Skins.Count} FINISHES", FTiny, Dim, new RectangleF(rr.X + 44, rr.Y + 25, rr.Width - 76, 18));
+                Spaced(g, (i + 1).ToString("00"), FTiny, A(Dim, sel ? 220 : 130), rr.Right - 12, rr.Y + 27, 1.7f, StringAlignment.Far);
             }
 
             var gun = _guns[_gun];
             int si = SkinIdx(gun);
             var skin = gun.Skins[si];
-            int rx = 400, right = w - 48;
-            if (right - rx < 320) return;
+            int rx = lx + 258, contentW = right - rx;
+            if (contentW < 390) return;
 
-            Txt(g, gun.Name.ToUpperInvariant(), VWater, A(Ink, 9), new RectangleF(rx - 6, BarH + 10, right - rx, 160));
-            Txt(g, gun.Name.ToUpperInvariant(), VTitle, Ink, new RectangleF(rx, BarH + 46, right - rx - 230, 80));
-            Spaced(g, "SKIN  /  " + skin.Name.ToUpperInvariant(), FLabel, Red, rx, BarH + 138, 3f);
+            Spaced(g, gun.GunId.ToUpperInvariant() + "  /  " + skin.Name.ToUpperInvariant(), FLabel, RedHi, rx, top + 100, 2.4f);
 
             bool equipped = _equipped.TryGetValue(gun.GunId, out var eq) && eq == skin.SkinId;
             var shopSkin = AccountStore.ShopItemForSkin(gun.GunId, skin.SkinId);
             bool ownsSkin = shopSkin == null || (_account != null && AccountStore.Owns(_account, shopSkin));
-            var eb = new Rectangle(right - 210, BarH + 64, 210, 52);
+            var eb = new Rectangle(right - 168, top + 34, 168, 46);
             if (!ownsSkin)
             {
                 using var p = Chamfer(eb, 12, true, false, true, false);
                 g.FillPath(Br(A(Amber, 24)), p);
                 g.DrawPath(Pn(Amber, 1.6f), p);
-                Spaced(g, "COMPRE NA DEAD ROYAL", FTiny, Amber, eb.X + eb.Width / 2f, eb.Y + eb.Height / 2f, 1.5f, StringAlignment.Center);
+                Spaced(g, "UNLOCK IN DEAD ROYALE", FTiny, Amber, eb.X + eb.Width / 2f, eb.Y + eb.Height / 2f, 1.2f, StringAlignment.Center);
             }
             else if (equipped)
             {
                 using var p = Chamfer(eb, 12, true, false, true, false);
                 g.FillPath(Br(A(Green, 30)), p);
                 g.DrawPath(Pn(Green, 2f), p);
-                Spaced(g, "EQUIPADA", VNav, Green, eb.X + eb.Width / 2f, eb.Y + eb.Height / 2f, 3f, StringAlignment.Center);
+                Spaced(g, "EQUIPPED", VNav, Green, eb.X + eb.Width / 2f, eb.Y + eb.Height / 2f, 2.4f, StringAlignment.Center);
             }
-            else Button(g, eb, "equip", "EQUIP", true, VNav, 3f);
+            else Button(g, eb, "equip", "EQUIP", true, FSmallB, 2f);
 
-            // prévia
-            int py = BarH + 168, skinH = 112, skinY = h - 100 - skinH;
-            var prev = new Rectangle(rx, py, right - rx, Math.Max(140, skinY - 28 - py));
+            // Prévia ampla da arma com painel de atributos ao lado.
+            int py = top + 122, skinH = 100, skinY = h - skinH - 30;
+            int panelH = Math.Max(230, skinY - py - 18);
+            int statsW = Math.Clamp(contentW / 3, 224, 290);
+            int previewW = contentW - statsW - 14;
+            var prev = new Rectangle(rx, py, previewW, panelH);
             using (var p = Chamfer(prev, 18, true, false, true, false))
             {
-                g.FillPath(Br(A(Panel, 200)), p);
-                g.DrawPath(Pn(Line, 1f), p);
+                using var bg = new LinearGradientBrush(prev, A(PanelHi, 250), A(BgDeep, 255), 28f);
+                g.FillPath(bg, p);
+                g.DrawPath(Pn(A(RedHi, 180), 1.2f), p);
             }
-            UiBrackets(g, prev, A(Ink, 90), 14, 8);
+            UiBrackets(g, prev, A(RedHi, 130), 14, 8);
+            Txt(g, gun.Name.ToUpperInvariant(), VWater, A(Ink, 12), new RectangleF(prev.X + 18, prev.Y + 20, prev.Width - 36, 140));
             var sc = SkinColor(skin);
-            g.FillEllipse(Br(A(sc, 22)), prev.X + prev.Width * .2f, prev.Y + prev.Height * .15f, prev.Width * .6f, prev.Height * .7f);
-            g.FillRectangle(Br(sc), prev.X + 18, prev.Y, prev.Width - 18, 3);
+            using (var glow = new SolidBrush(A(sc, 30))) g.FillEllipse(glow, prev.X + prev.Width * .17f, prev.Y + prev.Height * .22f, prev.Width * .66f, prev.Height * .56f);
+            using (var line = new Pen(A(sc, 90), 1.5f))
+            {
+                g.DrawLine(line, prev.X + 24, prev.Bottom - 42, prev.Right - 24, prev.Bottom - 42);
+                g.DrawEllipse(line, prev.X + prev.Width / 2f - 90, prev.Y + prev.Height / 2f - 72, 180, 144);
+            }
             var img = Preview(gun, skin);
             if (img != null)
             {
-                float k = Math.Min((prev.Width - 48f) / img.Width, (prev.Height - 48f) / img.Height);
+                float k = Math.Min((prev.Width - 74f) / img.Width, (prev.Height - 62f) / img.Height);
                 float dw = img.Width * k, dh = img.Height * k;
-                g.DrawImage(img, prev.X + (prev.Width - dw) / 2f, prev.Y + (prev.Height - dh) / 2f, dw, dh);
+                g.DrawImage(img, prev.X + (prev.Width - dw) / 2f, prev.Y + (prev.Height - dh) / 2f + 8, dw, dh);
             }
             else
             {
-                Spaced(g, "WEAPON PREVIEW", VNav, Dim, prev.X + prev.Width / 2f, prev.Y + prev.Height / 2f - 10, 5f, StringAlignment.Center);
-                Txt(g, $"Coloque um PNG em Assets/Previews/{gun.GunId}_{skin.SkinId}.png", FSmall, A(Dim, 170),
+                Spaced(g, "WEAPON PREVIEW", VNav, Dim, prev.X + prev.Width / 2f, prev.Y + prev.Height / 2f - 10, 4f, StringAlignment.Center);
+                Txt(g, $"Assets/Previews/{gun.GunId}_{skin.SkinId}.png", FSmall, A(Dim, 170),
                     new RectangleF(prev.X, prev.Y + prev.Height / 2f + 6, prev.Width, 22), StringAlignment.Center);
             }
 
-            // skins
+            var statRect = new Rectangle(prev.Right + 14, py, statsW, panelH);
+            using (var p = Chamfer(statRect, 16, true, false, true, false))
+            {
+                g.FillPath(Br(A(Panel, 245)), p);
+                g.DrawPath(Pn(A(Line, 230), 1f), p);
+            }
+            Spaced(g, "WEAPON STATS", FTiny, RedHi, statRect.X + 20, statRect.Y + 24, 2.4f);
+            var stats = WeaponStats(gun.GunId);
+            DrawWeaponStat(g, statRect.X + 20, statRect.Y + 56, statsW - 40, "DAMAGE", stats.Damage, 100);
+            DrawWeaponStat(g, statRect.X + 20, statRect.Y + 108, statsW - 40, "FIRE RATE", stats.Rate, 100);
+            DrawWeaponStat(g, statRect.X + 20, statRect.Y + 160, statsW - 40, "RANGE", stats.Range, 100);
+            DrawWeaponStat(g, statRect.X + 20, statRect.Y + 212, statsW - 40, "CONTROL", stats.Control, 100);
+            var magBox = new Rectangle(statRect.X + 16, statRect.Bottom - 58, statsW - 32, 40);
+            using (var p = Chamfer(magBox, 8, true, false, true, false))
+            {
+                g.FillPath(Br(A(Red, 35)), p);
+                g.DrawPath(Pn(A(RedHi, 125), 1f), p);
+            }
+            Spaced(g, "MAG", FTiny, Dim, magBox.X + 12, magBox.Y + 20, 2f);
+            Txt(g, stats.Mag.ToString("00"), FName, Ink, new RectangleF(magBox.Right - 54, magBox.Y + 3, 40, 32), StringAlignment.Far);
+
+            // Acabamentos disponíveis para a arma escolhida.
             int n = gun.Skins.Count, sgap = 14;
-            int scw = Math.Min(176, (right - rx - sgap * (n - 1)) / Math.Max(1, n));
+            int scw = Math.Min(176, (right - lx - sgap * (n - 1)) / Math.Max(1, n));
             for (int i = 0; i < n; i++)
             {
                 var s = gun.Skins[i];
-                var rect = new Rectangle(rx + i * (scw + sgap), skinY, scw, skinH);
+                var rect = new Rectangle(lx + i * (scw + sgap), skinY, scw, skinH);
                 string id = "skin:" + i; Reg(rect, id);
                 float hv = Hv(id); bool sel = i == si;
                 var c = SkinColor(s);
@@ -3095,15 +3135,36 @@ namespace Deadzone2D
                     g.SetClip(p);
                     using (var lb = new LinearGradientBrush(band, Mix(c, Color.Black, .6f), c, 0f)) g.FillRectangle(lb, band);
                     g.ResetClip();
-                    g.DrawPath(Pn(sel ? Red : Mix(Line, Ink, hv * .5f), sel ? 2f : 1f), p);
+                    g.DrawPath(Pn(sel ? RedHi : Mix(Line, Ink, hv * .5f), sel ? 2f : 1f), p);
                 }
-                Txt(g, s.Name, FMid, Ink, new RectangleF(rect.X + 14, rect.Y + 66, rect.Width - 28, 22));
+                Spaced(g, (i + 1).ToString("00"), FTiny, A(Ink, 170), rect.X + 14, rect.Y + 16, 2f);
+                Txt(g, s.Name, FSmallB, Ink, new RectangleF(rect.X + 14, rect.Y + 32, rect.Width - 28, 20));
                 bool isEq = _equipped.TryGetValue(gun.GunId, out var e2) && e2 == s.SkinId;
                 var sShop = AccountStore.ShopItemForSkin(gun.GunId, s.SkinId);
                 bool sOwned = sShop == null || (_account != null && AccountStore.Owns(_account, sShop));
-                if (!sOwned) Spaced(g, "BLOQUEADA", FTiny, Amber, rect.X + 14, rect.Y + 98, 2f);
-                else if (isEq) Spaced(g, "EQUIPADA", FTiny, Green, rect.X + 14, rect.Y + 98, 2f);
+                if (!sOwned) Spaced(g, "LOCKED", FTiny, Amber, rect.X + 14, rect.Y + 77, 1.7f);
+                else if (isEq) Spaced(g, "EQUIPPED", FTiny, Green, rect.X + 14, rect.Y + 77, 1.7f);
             }
+        }
+
+        private static (int Damage, int Rate, int Range, int Control, int Mag) WeaponStats(string id)
+        {
+            string key = id.ToLowerInvariant();
+            if (key.Contains("awm") || key.Contains("sniper")) return (92, 22, 100, 34, 5);
+            if (key.Contains("ak")) return (78, 74, 82, 58, 30);
+            if (key.Contains("uzi")) return (38, 98, 42, 52, 32);
+            if (key.Contains("mp40")) return (52, 88, 55, 68, 32);
+            return (64, 66, 48, 88, 12);
+        }
+
+        private void DrawWeaponStat(Graphics g, int x, int y, int width, string label, int value, int max)
+        {
+            Spaced(g, label, FTiny, Dim, x, y + 8, 1.7f);
+            Txt(g, value.ToString("00"), FSmallB, Ink, new RectangleF(x + width - 36, y - 2, 36, 20), StringAlignment.Far);
+            var bar = new Rectangle(x, y + 22, width, 7);
+            using (var p = RoundRect(bar, 4)) g.FillPath(Br(A(Color.White, 22)), p);
+            var fill = new Rectangle(bar.X, bar.Y, Math.Clamp((int)(bar.Width * value / (float)max), 3, bar.Width), bar.Height);
+            using (var p = RoundRect(fill, 4)) g.FillPath(Br(RedHi), p);
         }
 
         // ---------- Amigos (canto inferior direito) ----------

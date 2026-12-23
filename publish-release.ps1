@@ -63,28 +63,18 @@ if (Test-Path $srv) {
   Write-TextNoBom $srv $t
 }
 
-# Bundle, package, inject real Google/Mail config, build installer.
+# Bundle and package without machine-specific credentials.
 Push-Location $root
 npm run bundle 2>&1 | Out-Null
 npm run dist 2>&1 | Out-Null
 Pop-Location
 $appDir = Join-Path $root 'dist\win-unpacked\resources\app\config'
-$googleCfg = @(
-  (Join-Path $env:LOCALAPPDATA 'Deadzone3D\Google.json'),
-  (Join-Path $env:LOCALAPPDATA 'Deadzone2D\Google.json'),
-  'C:\Users\pc\AppData\Local\Temp\opencode\Google.configured16.json'
-) | Where-Object { Test-Path $_ } | Select-Object -First 1
-if ($googleCfg) {
-  Copy-Item -LiteralPath $googleCfg -Destination (Join-Path $appDir 'Google.json') -Force
-  Write-Host "Google config injected from $googleCfg"
-} else { Write-Host 'WARNING: no Google config found; sign-in will be unavailable.' }
-$mailCfg = @(
-  (Join-Path $env:LOCALAPPDATA 'Deadzone3D\Mail.json'),
-  (Join-Path $env:LOCALAPPDATA 'Deadzone2D\Mail.json')
-) | Where-Object { Test-Path $_ } | Select-Object -First 1
-if ($mailCfg) {
-  Copy-Item -LiteralPath $mailCfg -Destination (Join-Path $appDir 'Mail.json') -Force
-  Write-Host "Mail config injected from $mailCfg"
+foreach ($name in @('Google.json', 'Mail.json')) {
+  $packagedConfig = Join-Path $appDir $name
+  if (Test-Path $packagedConfig) {
+    Remove-Item -LiteralPath $packagedConfig -Force
+    Write-Host "Excluded local config $name"
+  }
 }
 & $iscc (Join-Path $root 'Installer\Setup3D.iss') 2>&1 | Out-Null
 $installer = Join-Path $root "dist\DeadzoneSetup_v$new.exe"

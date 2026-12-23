@@ -1,8 +1,8 @@
 {
     "Files":  [
-                  "Deadzone3DWin.exe"
+                  "Deadzone3DApp.exe"
               ],
-    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v2.0.1/DeadzoneWinSetup_v2.0.1.exe",
-    "Version":  "2.0.1",
-    "Notes":  "Deadzone3DWin 2.0.1 - More Modes button with Treinamento, Dead Royale, 1v1 and 2v2"
+    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.15/DeadzoneSetup_v1.2.15.exe",
+    "Version":  "1.2.15",
+    "Notes":  "Hero lobby, weapon armory and third-person combat update"
 }
