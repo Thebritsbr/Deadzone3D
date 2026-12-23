@@ -8,8 +8,16 @@ for (const link of links) {
   });
 }
 
-// Version is published through update.json for the in-game updater only.
+// Mostra a versão e as notas publicadas no update.json
 fetch('update.json').then(r => r.json()).then(d => {
-  const el = document.getElementById('version');
-  if (el && el.textContent.indexOf('1.2.0') < 0) el.textContent = 'Version ' + (d.Version || '1.2.0');
-}).catch(() => {});
+  const set = (id, text) => {
+    const el = document.getElementById(id);
+    if (el && text) el.textContent = text;
+  };
+  set('version', d.Version);
+  set('latest', d.Version);
+  set('notes', d.Notes);
+}).catch(() => {
+  const notes = document.getElementById('notes');
+  if (notes) notes.textContent = 'Could not load release notes.';
+});

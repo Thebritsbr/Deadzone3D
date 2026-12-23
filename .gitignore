@@ -1,9 +1,22 @@
 node_modules/
-data/
-preview/
 dist/
+debug.log
+*.zip
+DeadzoneSetup_*.exe
+
+# Local credentials and provider configuration
 .env
-*.sqlite
-*.sqlite-shm
-*.sqlite-wal
-.DS_Store
+.env.*
+!.env.example
+**/Google.json
+**/google.json
+**/*credentials*.json
+**/*service-account*.json
+**/*service_account*.json
+*.pem
+*.p12
+*.pfx
+
+# Build outputs
+**/bin/
+**/obj/

@@ -1,0 +1,155 @@
+[
+  {
+    "Id": "glock_crimson",
+    "Name": "Crimson Fang",
+    "Type": "WeaponSkin",
+    "WeaponId": "glock",
+    "SkinId": "crimson_fang",
+    "Price": 900,
+    "Rarity": "Legendary",
+    "Description": "Legendary skin for the Glock with crimson details and energy lines.",
+    "Icon": "◆"
+  },
+  {
+    "Id": "mp40_neon",
+    "Name": "Neon Strike",
+    "Type": "WeaponSkin",
+    "WeaponId": "mp40",
+    "SkinId": "neon_strike",
+    "Price": 750,
+    "Rarity": "Epic",
+    "Description": "Epic skin for the MP40 with neon pulses and a matte finish.",
+    "Icon": "▲"
+  },
+  {
+    "Id": "awm_gold",
+    "Name": "Golden Reaper",
+    "Type": "WeaponSkin",
+    "WeaponId": "sniper_awm",
+    "SkinId": "golden_reaper",
+    "Price": 1400,
+    "Rarity": "Legendary",
+    "Description": "Legendary skin for the AWM, forged in gold and shadows.",
+    "Icon": "✦"
+  },
+  {
+    "Id": "icon_sentinela",
+    "Name": "Sentinela",
+    "Type": "Icon",
+    "IconId": "icon_01",
+    "Price": 400,
+    "Rarity": "Rare",
+    "Description": "Sentinela profile icon for the Vault.",
+    "Icon": "S"
+  },
+  {
+    "Id": "icon_fenix",
+    "Name": "Phoenix",
+    "Type": "Icon",
+    "IconId": "icon_02",
+    "Price": 450,
+    "Rarity": "Rare",
+    "Description": "Phoenix profile icon for the Vault.",
+    "Icon": "F"
+  },
+  {
+    "Id": "icon_espectro",
+    "Name": "Espectro",
+    "Type": "Icon",
+    "IconId": "icon_03",
+    "Price": 500,
+    "Rarity": "Epic",
+    "Description": "Specter profile icon for the Vault.",
+    "Icon": "E"
+  },
+  {
+    "Id": "icon_calavera",
+    "Name": "Calavera",
+    "Type": "Icon",
+    "IconId": "icon_04",
+    "Price": 400,
+    "Rarity": "Rare",
+    "Description": "Calavera profile icon for the Vault.",
+    "Icon": "☠"
+  },
+  {
+    "Id": "icon_lobo",
+    "Name": "Lobo",
+    "Type": "Icon",
+    "IconId": "icon_05",
+    "Price": 550,
+    "Rarity": "Epic",
+    "Description": "Lobo profile icon for the Vault.",
+    "Icon": "L"
+  },
+  {
+    "Id": "icon_corvo",
+    "Name": "Corvo",
+    "Type": "Icon",
+    "IconId": "icon_06",
+    "Price": 600,
+    "Rarity": "Legendary",
+    "Description": "Corvo profile icon for the Vault.",
+    "Icon": "V"
+  },
+  {
+    "Id": "banner_deadzone",
+    "Name": "Deadzone",
+    "Type": "Banner",
+    "BannerId": "banner_01",
+    "Price": 500,
+    "Rarity": "Rare",
+    "Description": "Deadzone banner to highlight your profile in the lobby.",
+    "Icon": "♛"
+  },
+  {
+    "Id": "banner_lume",
+    "Name": "Lume Studio",
+    "Type": "Banner",
+    "BannerId": "banner_02",
+    "Price": 600,
+    "Rarity": "Rare",
+    "Description": "Lume Studio banner to highlight your profile in the lobby.",
+    "Icon": "♛"
+  },
+  {
+    "Id": "banner_royal",
+    "Name": "Dead Royal",
+    "Type": "Banner",
+    "BannerId": "banner_03",
+    "Price": 600,
+    "Rarity": "Epic",
+    "Description": "Dead Royal banner to highlight your profile in the lobby.",
+    "Icon": "♛"
+  },
+  {
+    "Id": "banner_neon",
+    "Name": "Neon Fury",
+    "Type": "Banner",
+    "BannerId": "banner_04",
+    "Price": 750,
+    "Rarity": "Epic",
+    "Description": "Neon Fury banner to highlight your profile in the lobby.",
+    "Icon": "♛"
+  },
+  {
+    "Id": "banner_cinza",
+    "Name": "Tactical Gray",
+    "Type": "Banner",
+    "BannerId": "banner_05",
+    "Price": 500,
+    "Rarity": "Rare",
+    "Description": "Banner Tactical Gray para destacar seu perfil no lobby.",
+    "Icon": "♛"
+  },
+  {
+    "Id": "banner_carmesim",
+    "Name": "Carmesim",
+    "Type": "Banner",
+    "BannerId": "banner_06",
+    "Price": 800,
+    "Rarity": "Legendary",
+    "Description": "Carmesim banner to highlight your profile in the lobby.",
+    "Icon": "♛"
+  }
+]
