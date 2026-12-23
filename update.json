@@ -2,7 +2,7 @@
     "Files":  [
                   "Deadzone3DApp.exe"
               ],
-    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.15/DeadzoneSetup_v1.2.15.exe",
-    "Version":  "1.2.15",
-    "Notes":  "Hero lobby, weapon armory and third-person combat update"
+    "PackageUrl":  "https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.16/DeadzoneSetup_v1.2.16.exe",
+    "Version":  "1.2.16",
+    "Notes":  "Fix startup window and launcher behavior"
 }
