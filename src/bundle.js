@@ -13482,6 +13482,126 @@
       return this;
     }
   };
+  var CapsuleGeometry = class _CapsuleGeometry extends BufferGeometry {
+    /**
+     * Constructs a new capsule geometry.
+     *
+     * @param {number} [radius=1] - Radius of the capsule.
+     * @param {number} [height=1] - Height of the middle section.
+     * @param {number} [capSegments=4] - Number of curve segments used to build each cap.
+     * @param {number} [radialSegments=8] - Number of segmented faces around the circumference of the capsule. Must be an integer >= 3.
+     * @param {number} [heightSegments=1] - Number of rows of faces along the height of the middle section. Must be an integer >= 1.
+     */
+    constructor(radius = 1, height = 1, capSegments = 4, radialSegments = 8, heightSegments = 1) {
+      super();
+      this.type = "CapsuleGeometry";
+      this.parameters = {
+        radius,
+        height,
+        capSegments,
+        radialSegments,
+        heightSegments
+      };
+      height = Math.max(0, height);
+      capSegments = Math.max(1, Math.floor(capSegments));
+      radialSegments = Math.max(3, Math.floor(radialSegments));
+      heightSegments = Math.max(1, Math.floor(heightSegments));
+      const indices = [];
+      const vertices = [];
+      const normals = [];
+      const uvs = [];
+      const halfHeight = height / 2;
+      const capArcLength = Math.PI / 2 * radius;
+      const cylinderPartLength = height;
+      const totalArcLength = 2 * capArcLength + cylinderPartLength;
+      const numVerticalSegments = capSegments * 2 + heightSegments;
+      const verticesPerRow = radialSegments + 1;
+      const normal = new Vector3();
+      const vertex2 = new Vector3();
+      for (let iy = 0; iy <= numVerticalSegments; iy++) {
+        let currentArcLength = 0;
+        let profileY = 0;
+        let profileRadius = 0;
+        let normalYComponent = 0;
+        if (iy <= capSegments) {
+          const segmentProgress = iy / capSegments;
+          const angle = segmentProgress * Math.PI / 2;
+          profileY = -halfHeight - radius * Math.cos(angle);
+          profileRadius = radius * Math.sin(angle);
+          normalYComponent = -radius * Math.cos(angle);
+          currentArcLength = segmentProgress * capArcLength;
+        } else if (iy <= capSegments + heightSegments) {
+          const segmentProgress = (iy - capSegments) / heightSegments;
+          profileY = -halfHeight + segmentProgress * height;
+          profileRadius = radius;
+          normalYComponent = 0;
+          currentArcLength = capArcLength + segmentProgress * cylinderPartLength;
+        } else {
+          const segmentProgress = (iy - capSegments - heightSegments) / capSegments;
+          const angle = segmentProgress * Math.PI / 2;
+          profileY = halfHeight + radius * Math.sin(angle);
+          profileRadius = radius * Math.cos(angle);
+          normalYComponent = radius * Math.sin(angle);
+          currentArcLength = capArcLength + cylinderPartLength + segmentProgress * capArcLength;
+        }
+        const v = Math.max(0, Math.min(1, currentArcLength / totalArcLength));
+        let uOffset = 0;
+        if (iy === 0) {
+          uOffset = 0.5 / radialSegments;
+        } else if (iy === numVerticalSegments) {
+          uOffset = -0.5 / radialSegments;
+        }
+        for (let ix = 0; ix <= radialSegments; ix++) {
+          const u = ix / radialSegments;
+          const theta = u * Math.PI * 2;
+          const sinTheta = Math.sin(theta);
+          const cosTheta = Math.cos(theta);
+          vertex2.x = -profileRadius * cosTheta;
+          vertex2.y = profileY;
+          vertex2.z = profileRadius * sinTheta;
+          vertices.push(vertex2.x, vertex2.y, vertex2.z);
+          normal.set(
+            -profileRadius * cosTheta,
+            normalYComponent,
+            profileRadius * sinTheta
+          );
+          normal.normalize();
+          normals.push(normal.x, normal.y, normal.z);
+          uvs.push(u + uOffset, v);
+        }
+        if (iy > 0) {
+          const prevIndexRow = (iy - 1) * verticesPerRow;
+          for (let ix = 0; ix < radialSegments; ix++) {
+            const i1 = prevIndexRow + ix;
+            const i2 = prevIndexRow + ix + 1;
+            const i3 = iy * verticesPerRow + ix;
+            const i4 = iy * verticesPerRow + ix + 1;
+            indices.push(i1, i2, i3);
+            indices.push(i2, i4, i3);
+          }
+        }
+      }
+      this.setIndex(indices);
+      this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+      this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+      this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+    }
+    copy(source) {
+      super.copy(source);
+      this.parameters = Object.assign({}, source.parameters);
+      return this;
+    }
+    /**
+     * Factory method for creating an instance of this class from the given
+     * JSON object.
+     *
+     * @param {Object} data - A JSON object representing the serialized geometry.
+     * @return {CapsuleGeometry} A new instance.
+     */
+    static fromJSON(data) {
+      return new _CapsuleGeometry(data.radius, data.height, data.capSegments, data.radialSegments, data.heightSegments);
+    }
+  };
   var CylinderGeometry = class _CylinderGeometry extends BufferGeometry {
     /**
      * Constructs a new cylinder geometry.
@@ -13667,6 +13787,384 @@
      */
     static fromJSON(data) {
       return new _ConeGeometry(data.radius, data.height, data.radialSegments, data.heightSegments, data.openEnded, data.thetaStart, data.thetaLength);
+    }
+  };
+  var PolyhedronGeometry = class _PolyhedronGeometry extends BufferGeometry {
+    /**
+     * Constructs a new polyhedron geometry.
+     *
+     * @param {Array<number>} [vertices] - A flat array of vertices describing the base shape.
+     * @param {Array<number>} [indices] - A flat array of indices describing the base shape.
+     * @param {number} [radius=1] - The radius of the shape.
+     * @param {number} [detail=0] - How many levels to subdivide the geometry. The more detail, the smoother the shape.
+     */
+    constructor(vertices = [], indices = [], radius = 1, detail = 0) {
+      super();
+      this.type = "PolyhedronGeometry";
+      this.parameters = {
+        vertices,
+        indices,
+        radius,
+        detail
+      };
+      const vertexBuffer = [];
+      const uvBuffer = [];
+      subdivide(detail);
+      applyRadius(radius);
+      generateUVs();
+      this.setAttribute("position", new Float32BufferAttribute(vertexBuffer, 3));
+      this.setAttribute("normal", new Float32BufferAttribute(vertexBuffer.slice(), 3));
+      this.setAttribute("uv", new Float32BufferAttribute(uvBuffer, 2));
+      if (detail === 0) {
+        this.computeVertexNormals();
+      } else {
+        this.normalizeNormals();
+      }
+      function subdivide(detail2) {
+        const a = new Vector3();
+        const b = new Vector3();
+        const c = new Vector3();
+        for (let i = 0; i < indices.length; i += 3) {
+          getVertexByIndex(indices[i + 0], a);
+          getVertexByIndex(indices[i + 1], b);
+          getVertexByIndex(indices[i + 2], c);
+          subdivideFace(a, b, c, detail2);
+        }
+      }
+      function subdivideFace(a, b, c, detail2) {
+        const cols = detail2 + 1;
+        const v = [];
+        for (let i = 0; i <= cols; i++) {
+          v[i] = [];
+          const aj = a.clone().lerp(c, i / cols);
+          const bj = b.clone().lerp(c, i / cols);
+          const rows = cols - i;
+          for (let j = 0; j <= rows; j++) {
+            if (j === 0 && i === cols) {
+              v[i][j] = aj;
+            } else {
+              v[i][j] = aj.clone().lerp(bj, j / rows);
+            }
+          }
+        }
+        for (let i = 0; i < cols; i++) {
+          for (let j = 0; j < 2 * (cols - i) - 1; j++) {
+            const k = Math.floor(j / 2);
+            if (j % 2 === 0) {
+              pushVertex(v[i][k + 1]);
+              pushVertex(v[i + 1][k]);
+              pushVertex(v[i][k]);
+            } else {
+              pushVertex(v[i][k + 1]);
+              pushVertex(v[i + 1][k + 1]);
+              pushVertex(v[i + 1][k]);
+            }
+          }
+        }
+      }
+      function applyRadius(radius2) {
+        const vertex2 = new Vector3();
+        for (let i = 0; i < vertexBuffer.length; i += 3) {
+          vertex2.x = vertexBuffer[i + 0];
+          vertex2.y = vertexBuffer[i + 1];
+          vertex2.z = vertexBuffer[i + 2];
+          vertex2.normalize().multiplyScalar(radius2);
+          vertexBuffer[i + 0] = vertex2.x;
+          vertexBuffer[i + 1] = vertex2.y;
+          vertexBuffer[i + 2] = vertex2.z;
+        }
+      }
+      function generateUVs() {
+        const vertex2 = new Vector3();
+        for (let i = 0; i < vertexBuffer.length; i += 3) {
+          vertex2.x = vertexBuffer[i + 0];
+          vertex2.y = vertexBuffer[i + 1];
+          vertex2.z = vertexBuffer[i + 2];
+          const u = azimuth(vertex2) / 2 / Math.PI + 0.5;
+          const v = inclination(vertex2) / Math.PI + 0.5;
+          uvBuffer.push(u, 1 - v);
+        }
+        correctUVs();
+        correctSeam();
+      }
+      function correctSeam() {
+        for (let i = 0; i < uvBuffer.length; i += 6) {
+          const x0 = uvBuffer[i + 0];
+          const x1 = uvBuffer[i + 2];
+          const x2 = uvBuffer[i + 4];
+          const max = Math.max(x0, x1, x2);
+          const min = Math.min(x0, x1, x2);
+          if (max > 0.9 && min < 0.1) {
+            if (x0 < 0.2) uvBuffer[i + 0] += 1;
+            if (x1 < 0.2) uvBuffer[i + 2] += 1;
+            if (x2 < 0.2) uvBuffer[i + 4] += 1;
+          }
+        }
+      }
+      function pushVertex(vertex2) {
+        vertexBuffer.push(vertex2.x, vertex2.y, vertex2.z);
+      }
+      function getVertexByIndex(index, vertex2) {
+        const stride = index * 3;
+        vertex2.x = vertices[stride + 0];
+        vertex2.y = vertices[stride + 1];
+        vertex2.z = vertices[stride + 2];
+      }
+      function correctUVs() {
+        const a = new Vector3();
+        const b = new Vector3();
+        const c = new Vector3();
+        const centroid = new Vector3();
+        const uvA = new Vector2();
+        const uvB = new Vector2();
+        const uvC = new Vector2();
+        for (let i = 0, j = 0; i < vertexBuffer.length; i += 9, j += 6) {
+          a.set(vertexBuffer[i + 0], vertexBuffer[i + 1], vertexBuffer[i + 2]);
+          b.set(vertexBuffer[i + 3], vertexBuffer[i + 4], vertexBuffer[i + 5]);
+          c.set(vertexBuffer[i + 6], vertexBuffer[i + 7], vertexBuffer[i + 8]);
+          uvA.set(uvBuffer[j + 0], uvBuffer[j + 1]);
+          uvB.set(uvBuffer[j + 2], uvBuffer[j + 3]);
+          uvC.set(uvBuffer[j + 4], uvBuffer[j + 5]);
+          centroid.copy(a).add(b).add(c).divideScalar(3);
+          const azi = azimuth(centroid);
+          correctUV(uvA, j + 0, a, azi);
+          correctUV(uvB, j + 2, b, azi);
+          correctUV(uvC, j + 4, c, azi);
+        }
+      }
+      function correctUV(uv, stride, vector, azimuth2) {
+        if (azimuth2 < 0 && uv.x === 1) {
+          uvBuffer[stride] = uv.x - 1;
+        }
+        if (vector.x === 0 && vector.z === 0) {
+          uvBuffer[stride] = azimuth2 / 2 / Math.PI + 0.5;
+        }
+      }
+      function azimuth(vector) {
+        return Math.atan2(vector.z, -vector.x);
+      }
+      function inclination(vector) {
+        return Math.atan2(-vector.y, Math.sqrt(vector.x * vector.x + vector.z * vector.z));
+      }
+    }
+    copy(source) {
+      super.copy(source);
+      this.parameters = Object.assign({}, source.parameters);
+      return this;
+    }
+    /**
+     * Factory method for creating an instance of this class from the given
+     * JSON object.
+     *
+     * @param {Object} data - A JSON object representing the serialized geometry.
+     * @return {PolyhedronGeometry} A new instance.
+     */
+    static fromJSON(data) {
+      return new _PolyhedronGeometry(data.vertices, data.indices, data.radius, data.details);
+    }
+  };
+  var DodecahedronGeometry = class _DodecahedronGeometry extends PolyhedronGeometry {
+    /**
+     * Constructs a new dodecahedron geometry.
+     *
+     * @param {number} [radius=1] - Radius of the dodecahedron.
+     * @param {number} [detail=0] - Setting this to a value greater than `0` adds vertices making it no longer a dodecahedron.
+     */
+    constructor(radius = 1, detail = 0) {
+      const t = (1 + Math.sqrt(5)) / 2;
+      const r = 1 / t;
+      const vertices = [
+        // (±1, ±1, ±1)
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        1,
+        -1,
+        1,
+        -1,
+        -1,
+        1,
+        1,
+        1,
+        -1,
+        -1,
+        1,
+        -1,
+        1,
+        1,
+        1,
+        -1,
+        1,
+        1,
+        1,
+        // (0, ±1/φ, ±φ)
+        0,
+        -r,
+        -t,
+        0,
+        -r,
+        t,
+        0,
+        r,
+        -t,
+        0,
+        r,
+        t,
+        // (±1/φ, ±φ, 0)
+        -r,
+        -t,
+        0,
+        -r,
+        t,
+        0,
+        r,
+        -t,
+        0,
+        r,
+        t,
+        0,
+        // (±φ, 0, ±1/φ)
+        -t,
+        0,
+        -r,
+        t,
+        0,
+        -r,
+        -t,
+        0,
+        r,
+        t,
+        0,
+        r
+      ];
+      const indices = [
+        3,
+        11,
+        7,
+        3,
+        7,
+        15,
+        3,
+        15,
+        13,
+        7,
+        19,
+        17,
+        7,
+        17,
+        6,
+        7,
+        6,
+        15,
+        17,
+        4,
+        8,
+        17,
+        8,
+        10,
+        17,
+        10,
+        6,
+        8,
+        0,
+        16,
+        8,
+        16,
+        2,
+        8,
+        2,
+        10,
+        0,
+        12,
+        1,
+        0,
+        1,
+        18,
+        0,
+        18,
+        16,
+        6,
+        10,
+        2,
+        6,
+        2,
+        13,
+        6,
+        13,
+        15,
+        2,
+        16,
+        18,
+        2,
+        18,
+        3,
+        2,
+        3,
+        13,
+        18,
+        1,
+        9,
+        18,
+        9,
+        11,
+        18,
+        11,
+        3,
+        4,
+        14,
+        12,
+        4,
+        12,
+        0,
+        4,
+        0,
+        8,
+        11,
+        9,
+        5,
+        11,
+        5,
+        19,
+        11,
+        19,
+        7,
+        19,
+        5,
+        14,
+        19,
+        14,
+        4,
+        19,
+        4,
+        17,
+        1,
+        12,
+        14,
+        1,
+        14,
+        5,
+        1,
+        5,
+        9
+      ];
+      super(vertices, indices, radius, detail);
+      this.type = "DodecahedronGeometry";
+      this.parameters = {
+        radius,
+        detail
+      };
+    }
+    /**
+     * Factory method for creating an instance of this class from the given
+     * JSON object.
+     *
+     * @param {Object} data - A JSON object representing the serialized geometry.
+     * @return {DodecahedronGeometry} A new instance.
+     */
+    static fromJSON(data) {
+      return new _DodecahedronGeometry(data.radius, data.detail);
     }
   };
   var PlaneGeometry = class _PlaneGeometry extends BufferGeometry {
@@ -28735,6 +29233,48 @@ void main() {
       group.add(cylinder(0.075, 0.12, dark, 0, -0.05, 1.22));
       addGunSight(group, metal, dark, 0.04);
     }
+    const railLength = kind === "pistol" ? 0.38 : kind === "sniper" ? 0.9 : 0.72;
+    group.add(box(0.075, 0.045, railLength, dark, 0, 0.19, kind === "pistol" ? 0.15 : 0.35));
+    for (let i = 0; i < (kind === "pistol" ? 3 : 7); i++) {
+      const z = (kind === "pistol" ? -0.02 : -0.04) + i * (kind === "pistol" ? 0.11 : 0.14);
+      group.add(box(0.11, 0.035, 0.045, metal, 0, 0.215, z));
+    }
+    const magDepth = kind === "pistol" ? 0.18 : kind === "sniper" ? 0.28 : 0.3;
+    const mag2 = box(
+      kind === "pistol" ? 0.13 : 0.18,
+      kind === "pistol" ? 0.25 : 0.36,
+      magDepth,
+      grip,
+      0,
+      kind === "pistol" ? -0.3 : -0.31,
+      kind === "pistol" ? -0.08 : -0.12,
+      0.06,
+      0.8
+    );
+    mag2.rotation.x = -0.08;
+    group.add(mag2);
+    for (const side of [-1, 1]) {
+      const rail = box(
+        0.035,
+        0.1,
+        kind === "pistol" ? 0.24 : 0.46,
+        metal,
+        side * (kind === "pistol" ? 0.105 : 0.115),
+        0.02,
+        kind === "pistol" ? 0.31 : 0.42,
+        0.65,
+        0.34
+      );
+      group.add(rail);
+    }
+    if (kind === "rifle" || kind === "sniper") {
+      const stock = box(0.16, 0.19, kind === "sniper" ? 0.48 : 0.4, grip, 0, 0.025, -0.83);
+      stock.rotation.x = -0.04;
+      group.add(stock);
+      group.add(box(0.18, 0.055, 0.14, accent, 0, 0.09, -0.95, 0.18, 0.48));
+    } else if (kind === "smg") {
+      group.add(box(0.12, 0.18, 0.28, grip, 0, -0.18, -0.67));
+    }
     return group;
   }
   function createCharacter(colors = {}) {
@@ -28742,22 +29282,23 @@ void main() {
     const accent = colors.accent ?? 16729685;
     const skinColor = colors.skin ?? colors.skinColor ?? 14203034;
     const feminineFrame = colors.gender === "Feminino" || colors.gender === "female";
-    const torsoWidth = feminineFrame ? 0.74 : 0.82;
-    const armorColor = 2502967;
-    const fabricColor = 3160638;
+    const support = /support|suporte|medic/i.test(colors.role || "");
+    const assault = /assault|assalto/i.test(colors.role || "");
+    const armorColor = 2503739;
+    const fabricColor = 3161154;
     const group = new Group();
     const materials = /* @__PURE__ */ new Map();
     const M = (color, metalness = 0.08, roughness = 0.72) => {
       if (!materials.has(color)) materials.set(color, material(color, metalness, roughness));
       return materials.get(color);
     };
-    const addBox = (w, h, d, color, x, y, z, metalness, roughness) => {
+    const addBox = (w, h, d, color, x, y, z, metalness = 0.08, roughness = 0.72) => {
       const mesh = box(w, h, d, M(color, metalness, roughness), x, y, z);
       group.add(mesh);
       return mesh;
     };
-    const addSphere = (radius, color, x, y, z, scale, metalness = 0.08, roughness = 0.72) => {
-      const mesh = new Mesh(new SphereGeometry(radius, 16, 12), M(color, metalness, roughness));
+    const addSphere = (radius, color, x, y, z, scale = [1, 1, 1], metalness = 0.08, roughness = 0.72) => {
+      const mesh = new Mesh(new SphereGeometry(radius, 20, 14), M(color, metalness, roughness));
       mesh.position.set(x, y, z);
       mesh.scale.set(scale[0], scale[1], scale[2]);
       mesh.castShadow = true;
@@ -28765,123 +29306,112 @@ void main() {
       group.add(mesh);
       return mesh;
     };
-    addBox(torsoWidth, 0.98, 0.48, bodyColor, 0, 1.84, 0, 0.04, 0.8);
-    addBox(0.7, 0.68, 0.18, 2634554, 0, 1.88, 0.31);
-    addBox(0.55, 0.48, 0.105, armorColor, 0, 1.9, 0.43, 0.28, 0.54);
-    addBox(0.39, 0.27, 0.045, bodyColor, 0, 1.94, 0.503, 0.12, 0.66);
-    addBox(0.55, 0.12, 0.08, accent, 0, 2.08, 0.415, 0.18, 0.52);
-    addBox(feminineFrame ? 0.82 : 0.76, 0.14, 0.54, 2107952, 0, 1.38, 0, 0.12, 0.62);
+    const capsule = (parent, radius, length, color, position, scale = [1, 1, 1], metalness = 0.05, roughness = 0.78) => {
+      const mesh = new Mesh(new CapsuleGeometry(radius, length, 5, 14), M(color, metalness, roughness));
+      mesh.position.set(...position);
+      mesh.scale.set(...scale);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    };
+    const childBox = (parent, w, h, d, color, x, y, z, metalness = 0.08, roughness = 0.72) => {
+      const mesh = box(w, h, d, M(color, metalness, roughness), x, y, z);
+      parent.add(mesh);
+      return mesh;
+    };
+    capsule(group, feminineFrame ? 0.34 : 0.37, 0.66, bodyColor, [0, 1.78, 0], [1.12, 1, 0.76]);
+    capsule(group, 0.31, 0.52, armorColor, [0, 1.82, 0.245], [1.04, 1, 0.52], 0.2, 0.5);
+    addSphere(0.38, bodyColor, 0, 1.93, 0.385, [0.82, 0.63, 0.2], 0.12, 0.58);
+    addSphere(0.25, accent, 0, 2.13, 0.39, [1.25, 0.24, 0.22], 0.22, 0.38);
+    addBox(0.14, 0.45, 0.07, 1120542, -0.14, 1.88, 0.53, 0.1, 0.6).rotation.z = -0.24;
+    addBox(0.14, 0.45, 0.07, 1120542, 0.14, 1.88, 0.53, 0.1, 0.6).rotation.z = 0.24;
+    addSphere(0.13, 15909980, 0, 1.88, 0.59, [1, 1, 0.28], 0.68, 0.3);
+    addBox(0.72, 0.1, 0.11, 1515814, 0, 1.39, 0.31, 0.24, 0.55);
+    addBox(0.22, 0.13, 0.05, accent, 0, 1.39, 0.38, 0.18, 0.46);
     for (const side of [-1, 1]) {
-      const strap = addBox(0.075, 0.68, 0.08, 1712936, side * 0.2, 1.91, 0.404, 0.08, 0.78);
-      strap.rotation.z = side * -0.12;
-      addBox(0.18, 0.2, 0.14, fabricColor, side * 0.25, 1.51, 0.39);
-      addBox(0.12, 0.16, 0.1, armorColor, side * 0.25, 1.52, 0.47, 0.22, 0.55);
-      addBox(0.11, 0.13, 0.1, 2107952, side * 0.17, 1.14, 0.29);
+      addSphere(0.23, assault ? accent : armorColor, side * 0.48, 2.18, 0.02, [1.22, 0.9, 1.02], 0.16, 0.5);
+      addBox(0.09, 0.42, 0.06, accent, side * 0.49, 2.17, 0.2, 0.14, 0.5).rotation.z = side * -0.1;
+      addBox(0.19, 0.2, 0.12, fabricColor, side * 0.26, 1.52, 0.32, 0.04, 0.8);
+      addBox(0.16, 0.1, 0.1, 1120542, side * 0.26, 1.52, 0.395, 0.08, 0.68);
     }
-    addBox(0.62, 0.1, 0.58, 2107952, 0, 1.39, 0, 0.14, 0.58);
-    addBox(0.2, 0.12, 0.08, accent, 0, 1.39, 0.31, 0.16, 0.48);
-    addBox(0.28, 0.46, 0.22, 2107952, 0, 1.87, -0.39, 0.12, 0.72);
-    addBox(0.34, 0.36, 0.16, bodyColor, 0, 1.91, -0.52, 0.08, 0.82);
-    addBox(0.1, 0.34, 0.1, accent, 0, 1.92, -0.62, 0.24, 0.48);
-    addBox(0.16, 0.13, 0.08, 13871441, 0, 1.38, 0.3, 0.7, 0.28);
-    for (const x of [-0.23, 0, 0.23]) {
-      addBox(0.16, 0.19, 0.12, 3753547, x, 1.68, 0.405);
-      addBox(0.12, 0.035, 0.025, accent, x, 1.76, 0.47, 0.18, 0.48);
-    }
-    addBox(0.27, 0.54, 0.22, 3160638, 0, 1.85, -0.31);
-    addBox(0.27, 0.15, 0.25, 2107952, 0, 1.56, -0.31);
+    addBox(0.5, 0.54, 0.25, 1779500, 0, 1.92, -0.35, 0.1, 0.8);
+    addBox(0.38, 0.34, 0.14, bodyColor, 0, 1.94, -0.52, 0.08, 0.7);
+    addBox(0.09, 0.31, 0.045, accent, 0, 1.94, -0.6, 0.2, 0.4);
+    addBox(0.13, 0.21, 0.1, support ? 4054167 : 15909980, 0.22, 1.72, 0.42, 0.18, 0.48);
     const head = new Group();
-    head.position.set(0, 2.53, 0.02);
+    head.position.set(0, 2.52, 0.015);
     group.add(head);
-    const face = new Mesh(new SphereGeometry(0.285, 18, 14), M(skinColor));
-    face.scale.set(0.92, 1.08, 0.92);
-    face.position.y = 0.03;
-    face.castShadow = true;
-    head.add(face);
-    const helmet = new Mesh(
-      new SphereGeometry(0.33, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-      M(bodyColor, 0.12, 0.62)
-    );
+    const headSkin = new Mesh(new SphereGeometry(0.285, 24, 18), M(skinColor, 0.02, 0.8));
+    headSkin.scale.set(0.86, 1.08, 0.88);
+    headSkin.position.y = 0.015;
+    headSkin.castShadow = true;
+    head.add(headSkin);
+    const helmet = new Mesh(new SphereGeometry(0.34, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), M(bodyColor, 0.16, 0.52));
     helmet.position.y = 0.11;
     helmet.castShadow = true;
     head.add(helmet);
-    const helmetBand = box(0.62, 0.07, 0.3, M(2107952), 0, 0.13, 0.015);
-    head.add(helmetBand);
-    const helmetPlate = box(0.24, 0.08, 0.09, M(accent, 0.18, 0.52), 0, 0.34, -0.01);
-    head.add(helmetPlate);
-    if (feminineFrame) {
-      const braid = box(0.16, 0.46, 0.16, M(2107952), 0.22, -0.22, -0.12);
-      braid.rotation.x = -0.18;
-      head.add(braid);
-    }
-    const visor = box(0.59, 0.075, 0.22, M(2107952), 0, 0.115, 0.17);
+    const helmetLip = new Mesh(new TorusGeometry(0.27, 0.045, 8, 28, Math.PI), M(1581865, 0.36, 0.4));
+    helmetLip.rotation.z = Math.PI;
+    helmetLip.position.set(0, 0.045, 0.07);
+    head.add(helmetLip);
+    const visor = new Mesh(new SphereGeometry(0.28, 20, 12, 0, Math.PI * 2, 0.7, 0.48), M(1058093, 0.58, 0.23));
+    visor.scale.set(1, 0.42, 0.78);
+    visor.position.set(0, 0.1, 0.14);
     visor.castShadow = true;
     head.add(visor);
-    for (const x of [-0.1, 0.1]) {
-      const eye = new Mesh(new SphereGeometry(0.035, 10, 8), M(2236445));
-      eye.position.set(x, 0.015, 0.255);
-      eye.scale.set(1, 0.8, 0.55);
-      head.add(eye);
+    const visorGlow = new Mesh(new BoxGeometry(0.38, 0.035, 0.025), M(accent, 0.2, 0.32));
+    visorGlow.position.set(0, 0.105, 0.345);
+    head.add(visorGlow);
+    const faceMask = new Mesh(new SphereGeometry(0.18, 16, 10), M(armorColor, 0.1, 0.58));
+    faceMask.scale.set(1.12, 0.56, 0.65);
+    faceMask.position.set(0, -0.115, 0.18);
+    head.add(faceMask);
+    for (const side of [-1, 1]) {
+      const ear = new Mesh(new CylinderGeometry(0.075, 0.075, 0.08, 16), M(1581865, 0.24, 0.54));
+      ear.rotation.z = Math.PI / 2;
+      ear.position.set(side * 0.28, 0.01, 0);
+      head.add(ear);
+      const earLight = new Mesh(new SphereGeometry(0.035, 10, 8), M(accent, 0.18, 0.3));
+      earLight.position.set(side * 0.335, 0.01, 0);
+      head.add(earLight);
     }
-    const mask = box(0.31, 0.15, 0.075, M(3753547), 0, -0.105, 0.255);
-    head.add(mask);
-    const headset = cylinder(0.09, 0.1, M(2107952), 0, 0.035, 0, "x");
-    headset.position.x = 0.29;
-    head.add(headset);
-    const mic = box(0.055, 0.055, 0.32, M(2107952), 0.2, -0.09, 0.2);
-    mic.rotation.y = -0.24;
-    head.add(mic);
-    const headsetOther = headset.clone();
-    headsetOther.position.x = -0.29;
-    head.add(headsetOther);
-    const mkLimb = (w, h, d, color, x, y) => {
+    if (feminineFrame) {
+      for (let i = 0; i < 3; i++) {
+        const braid = capsule(head, 0.055, 0.24, 1581865, [0.19 + i * 0.055, -0.18 - i * 0.08, -0.13], [1, 1, 1]);
+        braid.rotation.x = -0.18;
+      }
+    }
+    const mkLimb = (x, y, length, radius, color, front = 0) => {
       const pivot = new Group();
       pivot.position.set(x, y, 0);
-      const limb = box(w, h, d, M(color), 0, -h / 2, 0);
-      pivot.add(limb);
       group.add(pivot);
+      capsule(pivot, radius, length * 0.58, color, [0, -length * 0.28, 0], [1, 1, 0.88]);
+      capsule(pivot, radius * 0.86, length * 0.4, fabricColor, [0, -length * 0.69, front], [1.05, 1, 0.94]);
       return pivot;
     };
-    const shoulderWidth = feminineFrame ? 0.49 : 0.54;
-    const leftArm = mkLimb(0.23, 0.82, 0.24, bodyColor, -shoulderWidth, 2.18);
-    const rightArm = mkLimb(0.23, 0.82, 0.24, bodyColor, shoulderWidth, 2.18);
+    const shoulder = feminineFrame ? 0.48 : 0.53;
+    const leftArm = mkLimb(-shoulder, 2.15, 0.86, 0.16, bodyColor, 0.03);
+    const rightArm = mkLimb(shoulder, 2.15, 0.86, 0.16, bodyColor, 0.03);
     leftArm.rotation.z = -0.12;
-    rightArm.rotation.z = 0.24;
+    rightArm.rotation.z = 0.22;
     for (const [pivot, side] of [[leftArm, -1], [rightArm, 1]]) {
-      const shoulder = new Mesh(new SphereGeometry(0.2, 14, 10), M(3160638));
-      shoulder.position.set(side * 0.025, -0.04, 0);
-      shoulder.scale.set(1.2, 0.72, 1.18);
-      shoulder.castShadow = true;
-      pivot.add(shoulder);
-      const glove = new Mesh(new SphereGeometry(0.14, 12, 10), M(2107952));
-      glove.position.set(side * 0.015, -0.76, 0.035);
-      glove.scale.set(0.88, 0.8, 1);
-      glove.castShadow = true;
-      pivot.add(glove);
-      const forearmGuard = box(0.25, 0.24, 0.28, M(armorColor, 0.16, 0.64), 0, -0.48, 0.025);
-      pivot.add(forearmGuard);
-      const cuff = box(0.25, 0.08, 0.25, M(accent, 0.12, 0.66), 0, -0.62, 0.02);
-      pivot.add(cuff);
+      capsule(pivot, 0.115, 0.11, armorColor, [side * 0.015, -0.38, 0.06], [1.04, 0.82, 0.86], 0.18, 0.5);
+      childBox(pivot, 0.27, 0.18, 0.23, accent, side * -0.01, -0.47, 0.12, 0.16, 0.48).rotation.z = side * -0.08;
+      capsule(pivot, 0.13, 0.14, 1120542, [0, -0.77, 0.09], [1, 1, 1], 0.06, 0.72);
     }
-    const leftLeg = mkLimb(0.29, 0.95, 0.29, 3752007, -0.235, 1.33);
-    const rightLeg = mkLimb(0.29, 0.95, 0.29, 3752007, 0.235, 1.33);
-    for (const leg of [leftLeg, rightLeg]) {
-      const thighPanel = box(0.25, 0.34, 0.09, M(fabricColor), 0, -0.23, 0.16);
-      leg.add(thighPanel);
-      const knee = box(0.25, 0.24, 0.1, M(2107952), 0, -0.56, 0.17);
-      leg.add(knee);
-      const kneePlate = new Mesh(new SphereGeometry(0.15, 12, 8), M(armorColor, 0.18, 0.62));
-      kneePlate.position.set(0, -0.56, 0.225);
-      kneePlate.scale.set(1, 0.72, 0.42);
-      leg.add(kneePlate);
-      const shinGuard = box(0.22, 0.32, 0.1, M(bodyColor), 0, -0.84, 0.17);
-      leg.add(shinGuard);
-      const boot = box(0.34, 0.34, 0.46, M(1514784, 0.12, 0.78), 0, -1.14, 0.09);
-      leg.add(boot);
-      const bootCap = box(0.29, 0.12, 0.17, M(armorColor, 0.22, 0.5), 0, -1.15, 0.29);
-      leg.add(bootCap);
-      const sole = box(0.35, 0.055, 0.47, M(856339), 0, -1.29, 0.09);
-      leg.add(sole);
+    const leftLeg = mkLimb(-0.23, 1.34, 0.94, 0.18, 3621706, 0.02);
+    const rightLeg = mkLimb(0.23, 1.34, 0.94, 0.18, 3621706, 0.02);
+    for (const [leg, side] of [[leftLeg, -1], [rightLeg, 1]]) {
+      childBox(leg, 0.22, 0.32, 0.12, fabricColor, 0, -0.25, 0.14, 0.02, 0.84);
+      capsule(leg, 0.16, 0.12, armorColor, [0, -0.55, 0.19], [1.05, 0.8, 0.55], 0.18, 0.54);
+      childBox(leg, 0.12, 0.24, 0.09, accent, side * 0.11, -0.77, 0.12, 0.12, 0.5);
+      capsule(leg, 0.16, 0.12, 1515042, [0, -1.08, 0.12], [1.2, 0.72, 1.6], 0.12, 0.66);
+      childBox(leg, 0.34, 0.075, 0.43, 922648, 0, -1.17, 0.13, 0.05, 0.84);
+    }
+    if (support) {
+      addBox(0.15, 0.48, 0.08, 15199465, -0.32, 1.96, 0.48, 0.04, 0.56);
+      addBox(0.34, 0.15, 0.08, 15199465, -0.32, 1.96, 0.48, 0.04, 0.56);
     }
     group.scale.setScalar(0.66);
     const collision = { radius: 0.36, height: 2 };
@@ -29030,6 +29560,8 @@ void main() {
   var COLORS = { red: 16729685, ink: 15526113, blue: 5097968, amber: 16106818 };
   var arena = new Group();
   scene.add(arena);
+  var islandProps = new Group();
+  arena.add(islandProps);
   var ground = new Mesh(
     new PlaneGeometry(80, 80),
     new MeshStandardMaterial({ color: 1581871, roughness: 0.95, metalness: 0.05 })
@@ -29105,7 +29637,7 @@ void main() {
   var lobbyIdle = 0;
   function operatorColors(characterId) {
     const character = CHARACTERS.find((item) => item.id === characterId) || CHARACTERS[0];
-    return { body: character.body, accent: character.accent, skin: character.skinColor, gender: character.gender };
+    return { body: character.body, accent: character.accent, skin: character.skinColor, gender: character.gender, role: character.role };
   }
   function setLobbyCharacter(characterId) {
     if (lobbyRig) lobbyScene.remove(lobbyRig.group);
@@ -29234,6 +29766,62 @@ void main() {
     walls.push({ mesh: core, box: new Box3().setFromObject(core) });
   }
   [[3, -5], [-7, -4], [9, 6], [-3, 8]].forEach(([x, z]) => addCrate(x, z));
+  function addIslandPalm(x, z, height = 5.4, yaw = 0) {
+    const tree = new Group();
+    tree.position.set(x, 0, z);
+    tree.rotation.y = yaw;
+    const bark = new MeshStandardMaterial({ color: 7754039, roughness: 0.94 });
+    const barkLight = new MeshStandardMaterial({ color: 10121289, roughness: 0.9 });
+    const leafMats = [3110992, 4100696, 6860130].map((color) => new MeshStandardMaterial({ color, roughness: 0.82, side: DoubleSide }));
+    for (let i = 0; i < 7; i++) {
+      const y = i * (height / 7);
+      const radiusBottom = 0.3 - i * 0.025;
+      const trunk = new Mesh(new CylinderGeometry(radiusBottom - 0.035, radiusBottom, height / 7 + 0.08, 9), i % 2 ? bark : barkLight);
+      trunk.position.set(Math.sin(i * 0.12) * i * 0.04, y + height / 14, 0);
+      trunk.rotation.z = 0.035;
+      trunk.castShadow = true;
+      trunk.receiveShadow = true;
+      tree.add(trunk);
+      if (i > 1) {
+        const band = new Mesh(new TorusGeometry(radiusBottom * 0.94, 0.035, 5, 10), bark);
+        band.rotation.x = Math.PI / 2;
+        band.position.copy(trunk.position).add(new Vector3(0, -height / 15, 0));
+        tree.add(band);
+      }
+    }
+    for (let i = 0; i < 9; i++) {
+      const angle = i * Math.PI * 2 / 9;
+      const length = 2.4 + i % 3 * 0.24;
+      const leaf = new Mesh(new ConeGeometry(0.22, length, 6), leafMats[i % leafMats.length]);
+      leaf.position.set(Math.cos(angle) * 0.8, height + Math.sin(i * 2.1) * 0.12, Math.sin(angle) * 0.8);
+      leaf.rotation.set(Math.PI / 2 - 0.14, -angle, 0);
+      leaf.scale.set(1.15, 1, 0.7);
+      leaf.castShadow = true;
+      tree.add(leaf);
+    }
+    const trunkCollider = new Mesh(new CylinderGeometry(0.32, 0.37, height, 10), bark);
+    trunkCollider.position.y = height / 2;
+    tree.add(trunkCollider);
+    islandProps.add(tree);
+  }
+  function addIslandRock(x, z, size, seed = 0) {
+    const rock = new Group();
+    const mat = new MeshStandardMaterial({ color: seed % 2 ? 5859164 : 7042404, roughness: 0.96 });
+    for (let i = 0; i < 4; i++) {
+      const stone = new Mesh(new DodecahedronGeometry(size * (0.42 + i % 2 * 0.12), 1), mat);
+      const angle = i * Math.PI * 0.5;
+      stone.position.set(Math.cos(angle) * size * 0.32, size * (0.28 + i % 2 * 0.1), Math.sin(angle) * size * 0.32);
+      stone.scale.set(1.2, 0.62 + i % 3 * 0.12, 0.9);
+      stone.rotation.set(i * 0.16, angle, i * 0.12);
+      stone.castShadow = true;
+      stone.receiveShadow = true;
+      rock.add(stone);
+    }
+    rock.position.set(x, 0, z);
+    islandProps.add(rock);
+  }
+  [[0, -20], [0, 20], [-20, 0], [20, 0], [-13, -19], [13, 19], [19, -13], [-19, 13]].forEach(([x, z], i) => addIslandPalm(x, z, 4.8 + i % 3 * 0.5, i * 0.7));
+  [[11, -19, 1.4], [-11, 19, 1.2], [21, 8, 1.1], [-21, -8, 1.5], [5, 22, 0.9], [-5, -22, 1.1]].forEach(([x, z, size], i) => addIslandRock(x, z, size, i));
   var playerRig = createCharacter(operatorColors(CHARACTERS[0].id));
   var player = playerRig.group;
   scene.add(player);
@@ -29269,6 +29857,7 @@ void main() {
   var ACTOR_RADIUS = playerRig.collision.radius;
   var enemies = [];
   var bullets = [];
+  var enemyBullets = [];
   var effects = [];
   var remotes = /* @__PURE__ */ new Map();
   var running = false;
@@ -29304,6 +29893,10 @@ void main() {
   var mouseLookEnabled = false;
   var lastMouseX = 0;
   var lastMouseY = 0;
+  var aiming = false;
+  var recoilKick = 0;
+  var hitFeedbackUntil = 0;
+  var damageFlashUntil = 0;
   var dropState = "inactive";
   var dropElapsed = 0;
   var jumpHold = 0;
@@ -29329,6 +29922,7 @@ void main() {
       outbreak: { sky: 1187612, ground: 1910821, structure: 2832690, cover: 3490615, accent: 9411415, vehicle: 3688509 }
     };
     const colors = palettes[map.theme] || palettes.district;
+    islandProps.visible = map.theme === "outbreak";
     arena.scale.set(scale, 1, scale);
     arenaRadius = map.radius;
     scene.background.set(colors.sky);
@@ -29356,10 +29950,12 @@ void main() {
       player.position.z + forwardZ * 4.1
     );
     desiredCamera.set(
-      player.position.x - forwardX * 6.2 + rightX * 1.15,
-      player.position.y + 2.7,
-      player.position.z - forwardZ * 6.2 + rightZ * 1.15
+      player.position.x - forwardX * (aiming ? 4.7 : 6.2) + rightX * (aiming ? 1.35 : 1.15),
+      player.position.y + (aiming ? 2.35 : 2.7),
+      player.position.z - forwardZ * (aiming ? 4.7 : 6.2) + rightZ * (aiming ? 1.35 : 1.15)
     );
+    camera.fov = MathUtils.damp(camera.fov, aiming ? 43 : 58, 9, dt);
+    camera.updateProjectionMatrix();
     if (!cameraInitialized) {
       camera.position.copy(desiredCamera);
       cameraInitialized = true;
@@ -29393,6 +29989,8 @@ void main() {
     enemies = [];
     bullets.forEach((b) => scene.remove(b.mesh));
     bullets = [];
+    enemyBullets.forEach((b) => scene.remove(b.mesh));
+    enemyBullets = [];
     effects.forEach((e) => scene.remove(e.mesh));
     effects = [];
     remotes.forEach((r) => scene.remove(r.mesh));
@@ -29404,7 +30002,16 @@ void main() {
     const mesh = rig.group;
     mesh.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
     scene.add(mesh);
-    enemies.push({ mesh, rig, hp: mode === "royale" ? 70 : 45, speed: 2.4 + Math.random() * 1.4, cd: 0, walking: false, walkT: 0 });
+    enemies.push({
+      mesh,
+      rig,
+      hp: mode === "royale" ? 70 : 45,
+      speed: 2.4 + Math.random() * 1.4,
+      cd: 0,
+      attackCd: 0.7 + Math.random() * 1.2,
+      walking: false,
+      walkT: 0
+    });
   }
   function burst(pos, color, n = 6) {
     for (let i = 0; i < n; i++) {
@@ -29460,7 +30067,9 @@ void main() {
     const lengthSq = dx * dx + dz * dz;
     const t = lengthSq ? MathUtils.clamp(((target.x - from.x) * dx + (target.z - from.z) * dz) / lengthSq, 0, 1) : 0;
     const x = from.x + dx * t, z = from.z + dz * t, y = from.y + (to.y - from.y) * t;
-    return Math.abs(y - (target.y + 1.05)) < 0.7 && Math.hypot(x - target.x, z - target.z) < radius + 0.12;
+    const hitRadius = radius + 0.12;
+    const horizontal = Math.hypot(x - target.x, z - target.z);
+    return horizontal < hitRadius && Math.abs(y - (target.y + 1.05)) < 0.7;
   }
   function reload() {
     if (reloadT > 0 || reserve <= 0) return;
@@ -29474,16 +30083,23 @@ void main() {
     mag--;
     fireCd = weapon.fireInterval || 0.16;
     updateHud();
-    const dir = new Vector3(Math.sin(player.rotation.y), 0, Math.cos(player.rotation.y));
-    const spread = weapon.spread || 0.02;
+    const pitch = aimPitch + recoilKick;
+    const dir = new Vector3(Math.sin(player.rotation.y), Math.tan(pitch), Math.cos(player.rotation.y)).normalize();
+    const spread = (weapon.spread || 0.02) * (aiming ? 0.38 : 1) + recoilKick * 0.22;
     dir.x += (Math.random() - 0.5) * spread;
+    dir.y += (Math.random() - 0.5) * spread * 0.7;
     dir.z += (Math.random() - 0.5) * spread;
     dir.normalize();
+    recoilKick = Math.min(0.14, recoilKick + (aiming ? 0.012 : 0.02));
+    gunHolder.position.z -= 0.045;
     const m = new Mesh(bulletGeo, bulletMat);
-    m.position.copy(player.position).addScaledVector(dir, 1.4).setY(player.position.y + 1.1);
+    m.position.copy(player.position).add(new Vector3(0, 1.12, 0)).addScaledVector(dir, 1);
     scene.add(m);
     bullets.push({ mesh: m, dir, life: 1.4, speed: 34 });
     burst(m.position, COLORS.amber, 4);
+    document.body.classList.add("weapon-firing");
+    window.clearTimeout(window.__dzFireTimer);
+    window.__dzFireTimer = window.setTimeout(() => document.body.classList.remove("weapon-firing"), 90);
     if (callbacks.onShot) callbacks.onShot({
       x: player.position.x,
       y: player.position.z,
@@ -29493,6 +30109,7 @@ void main() {
   }
   function endGame() {
     running = false;
+    aiming = false;
     document.exitPointerLock?.();
     $("aimHint").classList.add("hidden");
     if (callbacks.onEnd) callbacks.onEnd({ kills, weapon: weapon.id, mode });
@@ -29927,9 +30544,12 @@ void main() {
       }
       for (const e of enemies) {
         if (segmentHitsCharacter(previousPosition, b.mesh.position, e.mesh.position, e.rig.collision.radius)) {
-          e.hp -= weapon.damage || weapon.dmg || 25;
+          const headshot = b.mesh.position.y > e.mesh.position.y + 1.42;
+          e.hp -= (weapon.damage || weapon.dmg || 25) * (headshot ? 1.65 : 1);
+          hitFeedbackUntil = performance.now() + (headshot ? 210 : 130);
+          $("aim").classList.toggle("critical-hit", headshot);
           b.life = 0;
-          burst(b.mesh.position, COLORS.red, 5);
+          burst(b.mesh.position, headshot ? 16765286 : COLORS.red, headshot ? 8 : 5);
           if (e.hp <= 0) {
             kills++;
             scene.remove(e.mesh);
@@ -29951,17 +30571,20 @@ void main() {
     enemies = enemies.filter((e) => !e.dead);
     for (const e of enemies) {
       const to = new Vector3().subVectors(player.position, e.mesh.position).setY(0);
-      if (to.lengthSq() > 0.01) {
-        const step = Math.min(to.length(), e.speed * dt);
-        const direction = to.normalize();
-        const nx = e.mesh.position.x + direction.x * step;
-        const nz = e.mesh.position.z + direction.z * step;
-        if (!blocked(nx, nz) && !blockedByActors(nx, nz, e)) {
-          e.mesh.position.x = nx;
-          e.mesh.position.z = nz;
-        } else {
-          if (!blocked(nx, e.mesh.position.z) && !blockedByActors(nx, e.mesh.position.z, e)) e.mesh.position.x = nx;
-          if (!blocked(e.mesh.position.x, nz) && !blockedByActors(e.mesh.position.x, nz, e)) e.mesh.position.z = nz;
+      const distance = to.length();
+      if (distance > 0.01) {
+        const direction = to.clone().normalize();
+        if (distance > 8.5) {
+          const step = Math.min(distance - 7.8, e.speed * dt * (distance > 16 ? 1 : 0.55));
+          const nx = e.mesh.position.x + direction.x * step;
+          const nz = e.mesh.position.z + direction.z * step;
+          if (!blocked(nx, nz) && !blockedByActors(nx, nz, e)) {
+            e.mesh.position.x = nx;
+            e.mesh.position.z = nz;
+          } else {
+            if (!blocked(nx, e.mesh.position.z) && !blockedByActors(nx, e.mesh.position.z, e)) e.mesh.position.x = nx;
+            if (!blocked(e.mesh.position.x, nz) && !blockedByActors(e.mesh.position.x, nz, e)) e.mesh.position.z = nz;
+          }
         }
         e.mesh.rotation.y = Math.atan2(to.x, to.z);
         e.walkT += 9 * dt;
@@ -29971,11 +30594,31 @@ void main() {
         e.rig.leftArm.rotation.x = MathUtils.damp(e.rig.leftArm.rotation.x, -es * 0.6, 8, dt);
         e.rig.rightArm.rotation.x = MathUtils.damp(e.rig.rightArm.rotation.x, es * 0.6, 8, dt);
       }
-      if (Math.hypot(e.mesh.position.x - player.position.x, e.mesh.position.z - player.position.z) < 1.05 && e.cd <= 0) {
+      const range = Math.hypot(e.mesh.position.x - player.position.x, e.mesh.position.z - player.position.z);
+      if (range < 22 && range > 1.05 && e.attackCd <= 0) {
+        const origin = e.mesh.position.clone().add(new Vector3(0, 1.12, 0));
+        const target = player.position.clone().add(new Vector3(0, 1.12, 0));
+        if (!blockedBullet(origin, target)) {
+          const dir = target.sub(origin).normalize();
+          dir.x += (Math.random() - 0.5) * 0.1;
+          dir.y += (Math.random() - 0.5) * 0.07;
+          dir.z += (Math.random() - 0.5) * 0.1;
+          dir.normalize();
+          const shot = new Mesh(new SphereGeometry(0.12, 8, 8), new MeshBasicMaterial({ color: COLORS.red }));
+          shot.position.copy(origin);
+          scene.add(shot);
+          enemyBullets.push({ mesh: shot, dir, life: 1.6, speed: 19 });
+          burst(origin, COLORS.red, 2);
+        }
+        e.attackCd = 1.15 + Math.random() * 0.65;
+      }
+      if (e.attackCd > 0) e.attackCd -= dt;
+      if (range < 1.05 && e.cd <= 0) {
         hp -= 12;
         e.cd = 0.7;
         updateHud();
         burst(player.position, COLORS.red, 6);
+        damageFlashUntil = performance.now() + 160;
         if (hp <= 0) {
           endGame();
           break;
@@ -29983,6 +30626,30 @@ void main() {
       }
       if (e.cd > 0) e.cd -= dt;
     }
+    for (const b of enemyBullets) {
+      const previousPosition = b.mesh.position.clone();
+      b.mesh.position.addScaledVector(b.dir, b.speed * dt);
+      b.life -= dt;
+      if (blockedBullet(previousPosition, b.mesh.position)) {
+        b.life = 0;
+        continue;
+      }
+      if (segmentHitsCharacter(previousPosition, b.mesh.position, player.position, playerRig.collision.radius)) {
+        hp = Math.max(0, hp - 8);
+        updateHud();
+        burst(b.mesh.position, COLORS.red, 6);
+        damageFlashUntil = performance.now() + 180;
+        b.life = 0;
+        if (hp <= 0) endGame();
+      }
+    }
+    enemyBullets = enemyBullets.filter((b) => {
+      if (b.life <= 0) {
+        scene.remove(b.mesh);
+        return false;
+      }
+      return true;
+    });
     for (const fx of effects) {
       fx.life -= dt;
       fx.mesh.position.x += fx.vx * dt;
@@ -29997,6 +30664,12 @@ void main() {
       }
       return true;
     });
+    recoilKick = MathUtils.damp(recoilKick, 0, 5.5, dt);
+    gunHolder.position.z = MathUtils.damp(gunHolder.position.z, aiming ? 0.38 : 0.48, 14, dt);
+    document.body.classList.toggle("aim-down-sights", aiming);
+    document.body.classList.toggle("damage-flash", performance.now() < damageFlashUntil);
+    $("aim").classList.toggle("hit-confirm", performance.now() < hitFeedbackUntil);
+    if (performance.now() >= hitFeedbackUntil) $("aim").classList.remove("critical-hit");
     updateCamera(dt);
     renderer.render(scene, camera);
     requestAnimationFrame(loop);
@@ -30056,9 +30729,17 @@ void main() {
       mouseShotQueued = true;
     }
   });
+  addEventListener("mousedown", (e) => {
+    if (e.button === 2 && running && !paused && dropState === "active") {
+      aiming = true;
+      e.preventDefault();
+    }
+  });
   addEventListener("mouseup", (e) => {
     if (e.button === 0) keys.delete("Mouse0");
+    if (e.button === 2) aiming = false;
   });
+  renderer.domElement.addEventListener("contextmenu", (e) => e.preventDefault());
   addEventListener("resize", () => {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
@@ -30082,9 +30763,12 @@ void main() {
       running = true;
       paused = false;
       sprint = false;
+      aiming = false;
+      recoilKick = 0;
       keys.clear();
       mouseLookEnabled = false;
       mouseShotQueued = false;
+      gunHolder.position.z = 0.48;
       document.exitPointerLock?.();
       hide("hud");
       show("hud");
@@ -30111,6 +30795,7 @@ void main() {
     quit() {
       running = false;
       paused = false;
+      aiming = false;
       clearEntities();
       clearRoyaleDrop();
       mouseLookEnabled = false;
@@ -30123,6 +30808,7 @@ void main() {
     togglePause() {
       if (!running) return;
       paused = !paused;
+      if (paused) aiming = false;
       $("pause").classList.toggle("hidden", !paused);
       if (paused) document.exitPointerLock?.();
       updateAimHint();

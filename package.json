@@ -37,6 +37,10 @@
                                 "game.css",
                                 "src/**/*",
                                 "config/**/*",
+                                "!config/Google.json",
+                                "!config/google.json",
+                                "!config/Mail.json",
+                                "!config/mail.json",
                                 "assets/**/*"
                             ]
               },

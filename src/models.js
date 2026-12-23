@@ -103,6 +103,32 @@ export function createWeaponModel(kind = 'pistol', skin = 'default') {
     addGunSight(group, metal, dark, 0.04);
   }
 
+  // Shared high-contrast hardware details keep each weapon readable in the hand.
+  const railLength = kind === 'pistol' ? 0.38 : kind === 'sniper' ? 0.9 : 0.72;
+  group.add(box(0.075, 0.045, railLength, dark, 0, 0.19, kind === 'pistol' ? 0.15 : 0.35));
+  for (let i = 0; i < (kind === 'pistol' ? 3 : 7); i++) {
+    const z = (kind === 'pistol' ? -0.02 : -0.04) + i * (kind === 'pistol' ? 0.11 : 0.14);
+    group.add(box(0.11, 0.035, 0.045, metal, 0, 0.215, z));
+  }
+  const magDepth = kind === 'pistol' ? 0.18 : kind === 'sniper' ? 0.28 : 0.3;
+  const mag = box(kind === 'pistol' ? 0.13 : 0.18, kind === 'pistol' ? 0.25 : 0.36, magDepth, grip,
+    0, kind === 'pistol' ? -0.3 : -0.31, kind === 'pistol' ? -0.08 : -0.12, 0.06, 0.8);
+  mag.rotation.x = -0.08;
+  group.add(mag);
+  for (const side of [-1, 1]) {
+    const rail = box(0.035, 0.1, kind === 'pistol' ? 0.24 : 0.46, metal,
+      side * (kind === 'pistol' ? 0.105 : 0.115), 0.02, kind === 'pistol' ? 0.31 : 0.42, 0.65, 0.34);
+    group.add(rail);
+  }
+  if (kind === 'rifle' || kind === 'sniper') {
+    const stock = box(0.16, 0.19, kind === 'sniper' ? 0.48 : 0.4, grip, 0, 0.025, -0.83);
+    stock.rotation.x = -0.04;
+    group.add(stock);
+    group.add(box(0.18, 0.055, 0.14, accent, 0, 0.09, -0.95, 0.18, 0.48));
+  } else if (kind === 'smg') {
+    group.add(box(0.12, 0.18, 0.28, grip, 0, -0.18, -0.67));
+  }
+
   return group;
 }
 
@@ -115,22 +141,23 @@ export function createCharacter(colors = {}) {
   const accent = colors.accent ?? 0xff4655;
   const skinColor = colors.skin ?? colors.skinColor ?? 0xd8b89a;
   const feminineFrame = colors.gender === 'Feminino' || colors.gender === 'female';
-  const torsoWidth = feminineFrame ? 0.74 : 0.82;
-  const armorColor = 0x263137;
-  const fabricColor = 0x303a3e;
+  const support = /support|suporte|medic/i.test(colors.role || '');
+  const assault = /assault|assalto/i.test(colors.role || '');
+  const armorColor = 0x26343b;
+  const fabricColor = 0x303c42;
   const group = new THREE.Group();
   const materials = new Map();
   const M = (color, metalness = 0.08, roughness = 0.72) => {
     if (!materials.has(color)) materials.set(color, material(color, metalness, roughness));
     return materials.get(color);
   };
-  const addBox = (w, h, d, color, x, y, z, metalness, roughness) => {
+  const addBox = (w, h, d, color, x, y, z, metalness = 0.08, roughness = 0.72) => {
     const mesh = box(w, h, d, M(color, metalness, roughness), x, y, z);
     group.add(mesh);
     return mesh;
   };
-  const addSphere = (radius, color, x, y, z, scale, metalness = 0.08, roughness = 0.72) => {
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 16, 12), M(color, metalness, roughness));
+  const addSphere = (radius, color, x, y, z, scale = [1, 1, 1], metalness = 0.08, roughness = 0.72) => {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 20, 14), M(color, metalness, roughness));
     mesh.position.set(x, y, z);
     mesh.scale.set(scale[0], scale[1], scale[2]);
     mesh.castShadow = true;
@@ -138,127 +165,96 @@ export function createCharacter(colors = {}) {
     group.add(mesh);
     return mesh;
   };
+  const capsule = (parent, radius, length, color, position, scale = [1, 1, 1], metalness = 0.05, roughness = 0.78) => {
+    const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(radius, length, 5, 14), M(color, metalness, roughness));
+    mesh.position.set(...position); mesh.scale.set(...scale); mesh.castShadow = true; mesh.receiveShadow = true;
+    parent.add(mesh); return mesh;
+  };
+  const childBox = (parent, w, h, d, color, x, y, z, metalness = 0.08, roughness = 0.72) => {
+    const mesh = box(w, h, d, M(color, metalness, roughness), x, y, z);
+    parent.add(mesh); return mesh;
+  };
 
-  addBox(torsoWidth, 0.98, 0.48, bodyColor, 0, 1.84, 0, 0.04, 0.8);
-  addBox(0.7, 0.68, 0.18, 0x28333a, 0, 1.88, 0.31);
-  addBox(0.55, 0.48, 0.105, armorColor, 0, 1.9, 0.43, 0.28, 0.54);
-  addBox(0.39, 0.27, 0.045, bodyColor, 0, 1.94, 0.503, 0.12, 0.66);
-  addBox(0.55, 0.12, 0.08, accent, 0, 2.08, 0.415, 0.18, 0.52);
-  addBox(feminineFrame ? 0.82 : 0.76, 0.14, 0.54, 0x202a30, 0, 1.38, 0, 0.12, 0.62);
+  // Smooth, layered hero armor replaces the old uniform block silhouette.
+  capsule(group, feminineFrame ? 0.34 : 0.37, 0.66, bodyColor, [0, 1.78, 0], [1.12, 1, 0.76]);
+  capsule(group, 0.31, 0.52, armorColor, [0, 1.82, 0.245], [1.04, 1, 0.52], 0.2, 0.5);
+  addSphere(0.38, bodyColor, 0, 1.93, 0.385, [0.82, 0.63, 0.2], 0.12, 0.58);
+  addSphere(0.25, accent, 0, 2.13, 0.39, [1.25, 0.24, 0.22], 0.22, 0.38);
+  addBox(0.14, 0.45, 0.07, 0x11191e, -0.14, 1.88, 0.53, 0.1, 0.6).rotation.z = -0.24;
+  addBox(0.14, 0.45, 0.07, 0x11191e, 0.14, 1.88, 0.53, 0.1, 0.6).rotation.z = 0.24;
+  addSphere(0.13, 0xf2c45c, 0, 1.88, 0.59, [1, 1, 0.28], 0.68, 0.3);
+  addBox(0.72, 0.1, 0.11, 0x172126, 0, 1.39, 0.31, 0.24, 0.55);
+  addBox(0.22, 0.13, 0.05, accent, 0, 1.39, 0.38, 0.18, 0.46);
+
+  // Distinct shoulder shells and a compact field pack make the operators readable at range.
   for (const side of [-1, 1]) {
-    const strap = addBox(0.075, 0.68, 0.08, 0x1a2328, side * 0.2, 1.91, 0.404, 0.08, 0.78);
-    strap.rotation.z = side * -0.12;
-    addBox(0.18, 0.2, 0.14, fabricColor, side * 0.25, 1.51, 0.39);
-    addBox(0.12, 0.16, 0.1, armorColor, side * 0.25, 1.52, 0.47, 0.22, 0.55);
-    addBox(0.11, 0.13, 0.1, 0x202a30, side * 0.17, 1.14, 0.29);
+    addSphere(0.23, assault ? accent : armorColor, side * 0.48, 2.18, 0.02, [1.22, 0.9, 1.02], 0.16, 0.5);
+    addBox(0.09, 0.42, 0.06, accent, side * 0.49, 2.17, 0.2, 0.14, 0.5).rotation.z = side * -0.1;
+    addBox(0.19, 0.2, 0.12, fabricColor, side * 0.26, 1.52, 0.32, 0.04, 0.8);
+    addBox(0.16, 0.1, 0.1, 0x11191e, side * 0.26, 1.52, 0.395, 0.08, 0.68);
   }
-  addBox(0.62, 0.1, 0.58, 0x202a30, 0, 1.39, 0, 0.14, 0.58);
-  addBox(0.2, 0.12, 0.08, accent, 0, 1.39, 0.31, 0.16, 0.48);
-  addBox(0.28, 0.46, 0.22, 0x202a30, 0, 1.87, -0.39, 0.12, 0.72);
-  addBox(0.34, 0.36, 0.16, bodyColor, 0, 1.91, -0.52, 0.08, 0.82);
-  addBox(0.1, 0.34, 0.1, accent, 0, 1.92, -0.62, 0.24, 0.48);
-  addBox(0.16, 0.13, 0.08, 0xd3a951, 0, 1.38, 0.3, 0.7, 0.28);
-  for (const x of [-0.23, 0, 0.23]) {
-    addBox(0.16, 0.19, 0.12, 0x39464b, x, 1.68, 0.405);
-    addBox(0.12, 0.035, 0.025, accent, x, 1.76, 0.47, 0.18, 0.48);
-  }
-  addBox(0.27, 0.54, 0.22, 0x303a3e, 0, 1.85, -0.31);
-  addBox(0.27, 0.15, 0.25, 0x202a30, 0, 1.56, -0.31);
+  addBox(0.5, 0.54, 0.25, 0x1b272c, 0, 1.92, -0.35, 0.1, 0.8);
+  addBox(0.38, 0.34, 0.14, bodyColor, 0, 1.94, -0.52, 0.08, 0.7);
+  addBox(0.09, 0.31, 0.045, accent, 0, 1.94, -0.6, 0.2, 0.4);
+  addBox(0.13, 0.21, 0.1, support ? 0x3ddc97 : 0xf2c45c, 0.22, 1.72, 0.42, 0.18, 0.48);
 
   const head = new THREE.Group();
-  head.position.set(0, 2.53, 0.02);
+  head.position.set(0, 2.52, 0.015);
   group.add(head);
-  const face = new THREE.Mesh(new THREE.SphereGeometry(0.285, 18, 14), M(skinColor));
-  face.scale.set(0.92, 1.08, 0.92);
-  face.position.y = 0.03;
-  face.castShadow = true;
-  head.add(face);
-  const helmet = new THREE.Mesh(
-    new THREE.SphereGeometry(0.33, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-    M(bodyColor, 0.12, 0.62)
-  );
-  helmet.position.y = 0.11;
-  helmet.castShadow = true;
-  head.add(helmet);
-  const helmetBand = box(0.62, 0.07, 0.3, M(0x202a30), 0, 0.13, 0.015);
-  head.add(helmetBand);
-  const helmetPlate = box(0.24, 0.08, 0.09, M(accent, 0.18, 0.52), 0, 0.34, -0.01);
-  head.add(helmetPlate);
+  const headSkin = new THREE.Mesh(new THREE.SphereGeometry(0.285, 24, 18), M(skinColor, 0.02, 0.8));
+  headSkin.scale.set(0.86, 1.08, 0.88); headSkin.position.y = 0.015; headSkin.castShadow = true; head.add(headSkin);
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), M(bodyColor, 0.16, 0.52));
+  helmet.position.y = 0.11; helmet.castShadow = true; head.add(helmet);
+  const helmetLip = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.045, 8, 28, Math.PI), M(0x182329, 0.36, 0.4));
+  helmetLip.rotation.z = Math.PI; helmetLip.position.set(0, 0.045, 0.07); head.add(helmetLip);
+  const visor = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 12, 0, Math.PI * 2, 0.7, 0.48), M(0x10252d, 0.58, 0.23));
+  visor.scale.set(1, 0.42, 0.78); visor.position.set(0, 0.1, 0.14); visor.castShadow = true; head.add(visor);
+  const visorGlow = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.035, 0.025), M(accent, 0.2, 0.32));
+  visorGlow.position.set(0, 0.105, 0.345); head.add(visorGlow);
+  const faceMask = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 10), M(armorColor, 0.1, 0.58));
+  faceMask.scale.set(1.12, 0.56, 0.65); faceMask.position.set(0, -0.115, 0.18); head.add(faceMask);
+  for (const side of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.08, 16), M(0x182329, 0.24, 0.54));
+    ear.rotation.z = Math.PI / 2; ear.position.set(side * 0.28, 0.01, 0); head.add(ear);
+    const earLight = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), M(accent, 0.18, 0.3));
+    earLight.position.set(side * 0.335, 0.01, 0); head.add(earLight);
+  }
   if (feminineFrame) {
-    const braid = box(0.16, 0.46, 0.16, M(0x202a30), 0.22, -0.22, -0.12);
-    braid.rotation.x = -0.18;
-    head.add(braid);
+    for (let i = 0; i < 3; i++) {
+      const braid = capsule(head, 0.055, 0.24, 0x182329, [0.19 + i * 0.055, -0.18 - i * 0.08, -0.13], [1, 1, 1]);
+      braid.rotation.x = -0.18;
+    }
   }
-  const visor = box(0.59, 0.075, 0.22, M(0x202a30), 0, 0.115, 0.17);
-  visor.castShadow = true;
-  head.add(visor);
-  for (const x of [-0.1, 0.1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), M(0x22201d));
-    eye.position.set(x, 0.015, 0.255);
-    eye.scale.set(1, 0.8, 0.55);
-    head.add(eye);
-  }
-  const mask = box(0.31, 0.15, 0.075, M(0x39464b), 0, -0.105, 0.255);
-  head.add(mask);
-  const headset = cylinder(0.09, 0.1, M(0x202a30), 0, 0.035, 0, 'x');
-  headset.position.x = 0.29;
-  head.add(headset);
-  const mic = box(0.055, 0.055, 0.32, M(0x202a30), 0.2, -0.09, 0.2);
-  mic.rotation.y = -0.24;
-  head.add(mic);
-  const headsetOther = headset.clone();
-  headsetOther.position.x = -0.29;
-  head.add(headsetOther);
 
-  const mkLimb = (w, h, d, color, x, y) => {
-    const pivot = new THREE.Group();
-    pivot.position.set(x, y, 0);
-    const limb = box(w, h, d, M(color), 0, -h / 2, 0);
-    pivot.add(limb);
-    group.add(pivot);
+  const mkLimb = (x, y, length, radius, color, front = 0) => {
+    const pivot = new THREE.Group(); pivot.position.set(x, y, 0); group.add(pivot);
+    capsule(pivot, radius, length * 0.58, color, [0, -length * 0.28, 0], [1, 1, 0.88]);
+    capsule(pivot, radius * 0.86, length * 0.4, fabricColor, [0, -length * 0.69, front], [1.05, 1, 0.94]);
     return pivot;
   };
-  const shoulderWidth = feminineFrame ? 0.49 : 0.54;
-  const leftArm = mkLimb(0.23, 0.82, 0.24, bodyColor, -shoulderWidth, 2.18);
-  const rightArm = mkLimb(0.23, 0.82, 0.24, bodyColor, shoulderWidth, 2.18);
-  leftArm.rotation.z = -0.12;
-  rightArm.rotation.z = 0.24;
+  const shoulder = feminineFrame ? 0.48 : 0.53;
+  const leftArm = mkLimb(-shoulder, 2.15, 0.86, 0.16, bodyColor, 0.03);
+  const rightArm = mkLimb(shoulder, 2.15, 0.86, 0.16, bodyColor, 0.03);
+  leftArm.rotation.z = -0.12; rightArm.rotation.z = 0.22;
   for (const [pivot, side] of [[leftArm, -1], [rightArm, 1]]) {
-    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), M(0x303a3e));
-    shoulder.position.set(side * 0.025, -0.04, 0);
-    shoulder.scale.set(1.2, 0.72, 1.18);
-    shoulder.castShadow = true;
-    pivot.add(shoulder);
-    const glove = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), M(0x202a30));
-    glove.position.set(side * 0.015, -0.76, 0.035);
-    glove.scale.set(0.88, 0.8, 1);
-    glove.castShadow = true;
-    pivot.add(glove);
-    const forearmGuard = box(0.25, 0.24, 0.28, M(armorColor, 0.16, 0.64), 0, -0.48, 0.025);
-    pivot.add(forearmGuard);
-    const cuff = box(0.25, 0.08, 0.25, M(accent, 0.12, 0.66), 0, -0.62, 0.02);
-    pivot.add(cuff);
+    capsule(pivot, 0.115, 0.11, armorColor, [side * 0.015, -0.38, 0.06], [1.04, 0.82, 0.86], 0.18, 0.5);
+    childBox(pivot, 0.27, 0.18, 0.23, accent, side * -0.01, -0.47, 0.12, 0.16, 0.48).rotation.z = side * -0.08;
+    capsule(pivot, 0.13, 0.14, 0x11191e, [0, -0.77, 0.09], [1, 1, 1], 0.06, 0.72);
   }
 
-  const leftLeg = mkLimb(0.29, 0.95, 0.29, 0x394047, -0.235, 1.33);
-  const rightLeg = mkLimb(0.29, 0.95, 0.29, 0x394047, 0.235, 1.33);
-  for (const leg of [leftLeg, rightLeg]) {
-    const thighPanel = box(0.25, 0.34, 0.09, M(fabricColor), 0, -0.23, 0.16);
-    leg.add(thighPanel);
-    const knee = box(0.25, 0.24, 0.1, M(0x202a30), 0, -0.56, 0.17);
-    leg.add(knee);
-    const kneePlate = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 8), M(armorColor, 0.18, 0.62));
-    kneePlate.position.set(0, -0.56, 0.225);
-    kneePlate.scale.set(1, 0.72, 0.42);
-    leg.add(kneePlate);
-    const shinGuard = box(0.22, 0.32, 0.1, M(bodyColor), 0, -0.84, 0.17);
-    leg.add(shinGuard);
-    const boot = box(0.34, 0.34, 0.46, M(0x171d20, 0.12, 0.78), 0, -1.14, 0.09);
-    leg.add(boot);
-    const bootCap = box(0.29, 0.12, 0.17, M(armorColor, 0.22, 0.5), 0, -1.15, 0.29);
-    leg.add(bootCap);
-    const sole = box(0.35, 0.055, 0.47, M(0x0d1113), 0, -1.29, 0.09);
-    leg.add(sole);
+  const leftLeg = mkLimb(-0.23, 1.34, 0.94, 0.18, 0x37434a, 0.02);
+  const rightLeg = mkLimb(0.23, 1.34, 0.94, 0.18, 0x37434a, 0.02);
+  for (const [leg, side] of [[leftLeg, -1], [rightLeg, 1]]) {
+    childBox(leg, 0.22, 0.32, 0.12, fabricColor, 0, -0.25, 0.14, 0.02, 0.84);
+    capsule(leg, 0.16, 0.12, armorColor, [0, -0.55, 0.19], [1.05, 0.8, 0.55], 0.18, 0.54);
+    childBox(leg, 0.12, 0.24, 0.09, accent, side * 0.11, -0.77, 0.12, 0.12, 0.5);
+    capsule(leg, 0.16, 0.12, 0x171e22, [0, -1.08, 0.12], [1.2, 0.72, 1.6], 0.12, 0.66);
+    childBox(leg, 0.34, 0.075, 0.43, 0x0e1418, 0, -1.17, 0.13, 0.05, 0.84);
+  }
+
+  if (support) {
+    addBox(0.15, 0.48, 0.08, 0xe7ece9, -0.32, 1.96, 0.48, 0.04, 0.56);
+    addBox(0.34, 0.15, 0.08, 0xe7ece9, -0.32, 1.96, 0.48, 0.04, 0.56);
   }
 
   group.scale.setScalar(0.66);

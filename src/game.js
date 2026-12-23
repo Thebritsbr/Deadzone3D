@@ -49,6 +49,8 @@ scene.add(redLight);
 const COLORS = { red: 0xff4655, ink: 0xece8e1, blue: 0x4dc9f0, amber: 0xf5c542 };
 const arena = new THREE.Group();
 scene.add(arena);
+const islandProps = new THREE.Group();
+arena.add(islandProps);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80),
   new THREE.MeshStandardMaterial({ color: 0x18232f, roughness: 0.95, metalness: 0.05 }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; arena.add(ground);
@@ -106,7 +108,7 @@ let lobbyRig = null;
 let lobbyIdle = 0;
 function operatorColors(characterId) {
   const character = CHARACTERS.find(item => item.id === characterId) || CHARACTERS[0];
-  return { body: character.body, accent: character.accent, skin: character.skinColor, gender: character.gender };
+  return { body: character.body, accent: character.accent, skin: character.skinColor, gender: character.gender, role: character.role };
 }
 function setLobbyCharacter(characterId) {
   if (lobbyRig) lobbyScene.remove(lobbyRig.group);
@@ -236,6 +238,53 @@ function addCrate(x, z) {
 }
 [[3, -5], [-7, -4], [9, 6], [-3, 8]].forEach(([x, z]) => addCrate(x, z));
 
+function addIslandPalm(x, z, height = 5.4, yaw = 0) {
+  const tree = new THREE.Group();
+  tree.position.set(x, 0, z); tree.rotation.y = yaw;
+  const bark = new THREE.MeshStandardMaterial({ color: 0x765137, roughness: 0.94 });
+  const barkLight = new THREE.MeshStandardMaterial({ color: 0x9a7049, roughness: 0.9 });
+  const leafMats = [0x2f7850, 0x3e9258, 0x68ad62].map(color =>
+    new THREE.MeshStandardMaterial({ color, roughness: 0.82, side: THREE.DoubleSide }));
+  for (let i = 0; i < 7; i++) {
+    const y = i * (height / 7);
+    const radiusBottom = 0.3 - i * 0.025;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(radiusBottom - 0.035, radiusBottom, height / 7 + 0.08, 9), i % 2 ? bark : barkLight);
+    trunk.position.set(Math.sin(i * 0.12) * i * 0.04, y + height / 14, 0);
+    trunk.rotation.z = 0.035; trunk.castShadow = true; trunk.receiveShadow = true; tree.add(trunk);
+    if (i > 1) {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(radiusBottom * 0.94, 0.035, 5, 10), bark);
+      band.rotation.x = Math.PI / 2; band.position.copy(trunk.position).add(new THREE.Vector3(0, -height / 15, 0)); tree.add(band);
+    }
+  }
+  for (let i = 0; i < 9; i++) {
+    const angle = i * Math.PI * 2 / 9;
+    const length = 2.4 + (i % 3) * 0.24;
+    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.22, length, 6), leafMats[i % leafMats.length]);
+    leaf.position.set(Math.cos(angle) * 0.8, height + Math.sin(i * 2.1) * 0.12, Math.sin(angle) * 0.8);
+    leaf.rotation.set(Math.PI / 2 - 0.14, -angle, 0);
+    leaf.scale.set(1.15, 1, 0.7); leaf.castShadow = true; tree.add(leaf);
+  }
+  const trunkCollider = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.37, height, 10), bark);
+  trunkCollider.position.y = height / 2; tree.add(trunkCollider);
+  islandProps.add(tree);
+}
+function addIslandRock(x, z, size, seed = 0) {
+  const rock = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: seed % 2 ? 0x59675c : 0x6b7564, roughness: 0.96 });
+  for (let i = 0; i < 4; i++) {
+    const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(size * (0.42 + (i % 2) * 0.12), 1), mat);
+    const angle = i * Math.PI * 0.5;
+    stone.position.set(Math.cos(angle) * size * 0.32, size * (0.28 + (i % 2) * 0.1), Math.sin(angle) * size * 0.32);
+    stone.scale.set(1.2, 0.62 + (i % 3) * 0.12, 0.9); stone.rotation.set(i * 0.16, angle, i * 0.12);
+    stone.castShadow = true; stone.receiveShadow = true; rock.add(stone);
+  }
+  rock.position.set(x, 0, z); islandProps.add(rock);
+}
+[[0, -20], [0, 20], [-20, 0], [20, 0], [-13, -19], [13, 19], [19, -13], [-19, 13]]
+  .forEach(([x, z], i) => addIslandPalm(x, z, 4.8 + (i % 3) * 0.5, i * 0.7));
+[[11, -19, 1.4], [-11, 19, 1.2], [21, 8, 1.1], [-21, -8, 1.5], [5, 22, 0.9], [-5, -22, 1.1]]
+  .forEach(([x, z, size], i) => addIslandRock(x, z, size, i));
+
 let playerRig = createCharacter(operatorColors(CHARACTERS[0].id));
 let player = playerRig.group;
 scene.add(player);
@@ -267,7 +316,7 @@ const bulletGeo = new THREE.SphereGeometry(0.22, 8, 8);
 const bulletMat = new THREE.MeshBasicMaterial({ color: COLORS.amber });
 const ACTOR_RADIUS = playerRig.collision.radius;
 
-let enemies = [], bullets = [], effects = [], remotes = new Map();
+let enemies = [], bullets = [], enemyBullets = [], effects = [], remotes = new Map();
 let running = false, paused = false, online = false, mode = 'solo', last = 0;
 let currentCharacterId = CHARACTERS[0].id;
 let hp = 100, kills = 0, mag = 12, reserve = 60, fireCd = 0, reloadT = 0, sprint = false;
@@ -284,6 +333,7 @@ const cameraBlockers = walls.map(wall => wall.mesh);
 let arenaRadius = 24;
 let cameraInitialized = false;
 let pointerLocked = false, mouseLookEnabled = false, lastMouseX = 0, lastMouseY = 0;
+let aiming = false, recoilKick = 0, hitFeedbackUntil = 0, damageFlashUntil = 0;
 let dropState = 'inactive', dropElapsed = 0, jumpHold = 0, spaceHeld = false, fallSpeed = 0;
 let transportPlane = null, planePropellers = [], rampHinge = null, parachute = null;
 let teamRigs = [], dropTeam = [], rampOpen = 0, jumpReady = false, previousDropY = 0;
@@ -299,6 +349,7 @@ function configureArena(mapId) {
     outbreak: { sky: 0x121f1c, ground: 0x1d2825, structure: 0x2b3932, cover: 0x354337, accent: 0x8f9b57, vehicle: 0x38483d }
   };
   const colors = palettes[map.theme] || palettes.district;
+  islandProps.visible = map.theme === 'outbreak';
   arena.scale.set(scale, 1, scale);
   arenaRadius = map.radius;
   scene.background.set(colors.sky);
@@ -327,10 +378,12 @@ function updateCamera(dt) {
     player.position.z + forwardZ * 4.1
   );
   desiredCamera.set(
-    player.position.x - forwardX * 6.2 + rightX * 1.15,
-    player.position.y + 2.7,
-    player.position.z - forwardZ * 6.2 + rightZ * 1.15
+    player.position.x - forwardX * (aiming ? 4.7 : 6.2) + rightX * (aiming ? 1.35 : 1.15),
+    player.position.y + (aiming ? 2.35 : 2.7),
+    player.position.z - forwardZ * (aiming ? 4.7 : 6.2) + rightZ * (aiming ? 1.35 : 1.15)
   );
+  camera.fov = THREE.MathUtils.damp(camera.fov, aiming ? 43 : 58, 9, dt);
+  camera.updateProjectionMatrix();
   if (!cameraInitialized) {
     camera.position.copy(desiredCamera);
     cameraInitialized = true;
@@ -364,6 +417,7 @@ function updateLobbyPreview(dt) {
 function clearEntities() {
   enemies.forEach(e => scene.remove(e.mesh)); enemies = [];
   bullets.forEach(b => scene.remove(b.mesh)); bullets = [];
+  enemyBullets.forEach(b => scene.remove(b.mesh)); enemyBullets = [];
   effects.forEach(e => scene.remove(e.mesh)); effects = [];
   remotes.forEach(r => scene.remove(r.mesh)); remotes.clear();
 }
@@ -373,7 +427,8 @@ function spawnEnemy() {
   const mesh = rig.group;
   mesh.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
   scene.add(mesh);
-  enemies.push({ mesh, rig, hp: mode === 'royale' ? 70 : 45, speed: 2.4 + Math.random() * 1.4, cd: 0, walking: false, walkT: 0 });
+  enemies.push({ mesh, rig, hp: mode === 'royale' ? 70 : 45, speed: 2.4 + Math.random() * 1.4,
+    cd: 0, attackCd: 0.7 + Math.random() * 1.2, walking: false, walkT: 0 });
 }
 function burst(pos, color, n = 6) {
   for (let i = 0; i < n; i++) {
@@ -435,24 +490,32 @@ function segmentHitsCharacter(from, to, target, radius = ACTOR_RADIUS) {
   const lengthSq = dx * dx + dz * dz;
   const t = lengthSq ? THREE.MathUtils.clamp(((target.x - from.x) * dx + (target.z - from.z) * dz) / lengthSq, 0, 1) : 0;
   const x = from.x + dx * t, z = from.z + dz * t, y = from.y + (to.y - from.y) * t;
-  return Math.abs(y - (target.y + 1.05)) < 0.7 &&
-    Math.hypot(x - target.x, z - target.z) < radius + 0.12;
+  const hitRadius = radius + 0.12;
+  const horizontal = Math.hypot(x - target.x, z - target.z);
+  return horizontal < hitRadius && Math.abs(y - (target.y + 1.05)) < 0.7;
 }
 function reload() { if (reloadT > 0 || reserve <= 0) return; reloadT = weapon.reload || 1.1; }
 
 function shoot() {
   if (mag <= 0) { reload(); return; }
   mag--; fireCd = weapon.fireInterval || 0.16; updateHud();
-  const dir = new THREE.Vector3(Math.sin(player.rotation.y), 0, Math.cos(player.rotation.y));
-  const spread = weapon.spread || 0.02;
+  const pitch = aimPitch + recoilKick;
+  const dir = new THREE.Vector3(Math.sin(player.rotation.y), Math.tan(pitch), Math.cos(player.rotation.y)).normalize();
+  const spread = (weapon.spread || 0.02) * (aiming ? 0.38 : 1) + recoilKick * 0.22;
   dir.x += (Math.random() - 0.5) * spread;
+  dir.y += (Math.random() - 0.5) * spread * 0.7;
   dir.z += (Math.random() - 0.5) * spread;
   dir.normalize();
+  recoilKick = Math.min(0.14, recoilKick + (aiming ? 0.012 : 0.02));
+  gunHolder.position.z -= 0.045;
   const m = new THREE.Mesh(bulletGeo, bulletMat);
-  m.position.copy(player.position).addScaledVector(dir, 1.4).setY(player.position.y + 1.1);
+  m.position.copy(player.position).add(new THREE.Vector3(0, 1.12, 0)).addScaledVector(dir, 1.0);
   scene.add(m);
   bullets.push({ mesh: m, dir, life: 1.4, speed: 34 });
   burst(m.position, COLORS.amber, 4);
+  document.body.classList.add('weapon-firing');
+  window.clearTimeout(window.__dzFireTimer);
+  window.__dzFireTimer = window.setTimeout(() => document.body.classList.remove('weapon-firing'), 90);
   if (callbacks.onShot) callbacks.onShot({
     x: player.position.x, y: player.position.z,
     angle: Math.atan2(dir.x, dir.z), damage: weapon.damage || weapon.dmg || 25
@@ -461,6 +524,7 @@ function shoot() {
 
 function endGame() {
   running = false;
+  aiming = false;
   document.exitPointerLock?.();
   $('aimHint').classList.add('hidden');
   if (callbacks.onEnd) callbacks.onEnd({ kills, weapon: weapon.id, mode });
@@ -845,7 +909,11 @@ function loop(now) {
     if (blockedBullet(previousPosition, b.mesh.position)) { b.life = 0; continue; }
     for (const e of enemies) {
       if (segmentHitsCharacter(previousPosition, b.mesh.position, e.mesh.position, e.rig.collision.radius)) {
-        e.hp -= weapon.damage || weapon.dmg || 25; b.life = 0; burst(b.mesh.position, COLORS.red, 5);
+        const headshot = b.mesh.position.y > e.mesh.position.y + 1.42;
+        e.hp -= (weapon.damage || weapon.dmg || 25) * (headshot ? 1.65 : 1);
+        hitFeedbackUntil = performance.now() + (headshot ? 210 : 130);
+        $('aim').classList.toggle('critical-hit', headshot);
+        b.life = 0; burst(b.mesh.position, headshot ? 0xffd166 : COLORS.red, headshot ? 8 : 5);
         if (e.hp <= 0) { kills++; scene.remove(e.mesh); e.dead = true; burst(e.mesh.position, COLORS.red, 10); updateHud(); }
         break;
       }
@@ -856,9 +924,11 @@ function loop(now) {
 
   for (const e of enemies) {
     const to = new THREE.Vector3().subVectors(player.position, e.mesh.position).setY(0);
-    if (to.lengthSq() > 0.01) {
-      const step = Math.min(to.length(), e.speed * dt);
-      const direction = to.normalize();
+    const distance = to.length();
+    if (distance > 0.01) {
+      const direction = to.clone().normalize();
+      if (distance > 8.5) {
+      const step = Math.min(distance - 7.8, e.speed * dt * (distance > 16 ? 1 : 0.55));
       const nx = e.mesh.position.x + direction.x * step;
       const nz = e.mesh.position.z + direction.z * step;
       if (!blocked(nx, nz) && !blockedByActors(nx, nz, e)) {
@@ -866,6 +936,7 @@ function loop(now) {
       } else {
         if (!blocked(nx, e.mesh.position.z) && !blockedByActors(nx, e.mesh.position.z, e)) e.mesh.position.x = nx;
         if (!blocked(e.mesh.position.x, nz) && !blockedByActors(e.mesh.position.x, nz, e)) e.mesh.position.z = nz;
+      }
       }
       e.mesh.rotation.y = Math.atan2(to.x, to.z);
       e.walkT += 9 * dt;
@@ -875,12 +946,40 @@ function loop(now) {
       e.rig.leftArm.rotation.x = THREE.MathUtils.damp(e.rig.leftArm.rotation.x, -es * 0.6, 8, dt);
       e.rig.rightArm.rotation.x = THREE.MathUtils.damp(e.rig.rightArm.rotation.x, es * 0.6, 8, dt);
     }
-    if (Math.hypot(e.mesh.position.x - player.position.x, e.mesh.position.z - player.position.z) < 1.05 && e.cd <= 0) {
+    const range = Math.hypot(e.mesh.position.x - player.position.x, e.mesh.position.z - player.position.z);
+    if (range < 22 && range > 1.05 && e.attackCd <= 0) {
+      const origin = e.mesh.position.clone().add(new THREE.Vector3(0, 1.12, 0));
+      const target = player.position.clone().add(new THREE.Vector3(0, 1.12, 0));
+      if (!blockedBullet(origin, target)) {
+        const dir = target.sub(origin).normalize();
+        dir.x += (Math.random() - 0.5) * 0.1; dir.y += (Math.random() - 0.5) * 0.07; dir.z += (Math.random() - 0.5) * 0.1; dir.normalize();
+        const shot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshBasicMaterial({ color: COLORS.red }));
+        shot.position.copy(origin); scene.add(shot);
+        enemyBullets.push({ mesh: shot, dir, life: 1.6, speed: 19 });
+        burst(origin, COLORS.red, 2);
+      }
+      e.attackCd = 1.15 + Math.random() * 0.65;
+    }
+    if (e.attackCd > 0) e.attackCd -= dt;
+    if (range < 1.05 && e.cd <= 0) {
       hp -= 12; e.cd = 0.7; updateHud(); burst(player.position, COLORS.red, 6);
+      damageFlashUntil = performance.now() + 160;
       if (hp <= 0) { endGame(); break; }
     }
     if (e.cd > 0) e.cd -= dt;
   }
+
+  for (const b of enemyBullets) {
+    const previousPosition = b.mesh.position.clone();
+    b.mesh.position.addScaledVector(b.dir, b.speed * dt); b.life -= dt;
+    if (blockedBullet(previousPosition, b.mesh.position)) { b.life = 0; continue; }
+    if (segmentHitsCharacter(previousPosition, b.mesh.position, player.position, playerRig.collision.radius)) {
+      hp = Math.max(0, hp - 8); updateHud(); burst(b.mesh.position, COLORS.red, 6);
+      damageFlashUntil = performance.now() + 180; b.life = 0;
+      if (hp <= 0) endGame();
+    }
+  }
+  enemyBullets = enemyBullets.filter(b => { if (b.life <= 0) { scene.remove(b.mesh); return false; } return true; });
 
   for (const fx of effects) {
     fx.life -= dt; fx.mesh.position.x += fx.vx * dt; fx.mesh.position.y += fx.vy * dt; fx.mesh.position.z += fx.vz * dt;
@@ -888,6 +987,12 @@ function loop(now) {
   }
   effects = effects.filter(fx => { if (fx.life <= 0) { scene.remove(fx.mesh); return false; } return true; });
 
+  recoilKick = THREE.MathUtils.damp(recoilKick, 0, 5.5, dt);
+  gunHolder.position.z = THREE.MathUtils.damp(gunHolder.position.z, aiming ? 0.38 : 0.48, 14, dt);
+  document.body.classList.toggle('aim-down-sights', aiming);
+  document.body.classList.toggle('damage-flash', performance.now() < damageFlashUntil);
+  $('aim').classList.toggle('hit-confirm', performance.now() < hitFeedbackUntil);
+  if (performance.now() >= hitFeedbackUntil) $('aim').classList.remove('critical-hit');
   updateCamera(dt);
   renderer.render(scene, camera);
   requestAnimationFrame(loop);
@@ -947,7 +1052,9 @@ addEventListener('mousedown', e => {
     mouseShotQueued = true;
   }
 });
-addEventListener('mouseup', e => { if (e.button === 0) keys.delete('Mouse0'); });
+addEventListener('mousedown', e => { if (e.button === 2 && running && !paused && dropState === 'active') { aiming = true; e.preventDefault(); } });
+addEventListener('mouseup', e => { if (e.button === 0) keys.delete('Mouse0'); if (e.button === 2) aiming = false; });
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   lobbyCamera.aspect = innerWidth / innerHeight; lobbyCamera.updateProjectionMatrix();
@@ -967,7 +1074,8 @@ window.DZ3D = {
     mag = weapon.mag; reserve = weapon.mag * 5;
     clearEntities();
     clearRoyaleDrop();
-    running = true; paused = false; sprint = false; keys.clear(); mouseLookEnabled = false; mouseShotQueued = false;
+    running = true; paused = false; sprint = false; aiming = false; recoilKick = 0; keys.clear(); mouseLookEnabled = false; mouseShotQueued = false;
+    gunHolder.position.z = 0.48;
     document.exitPointerLock?.();
     hide('hud'); show('hud'); hide('pause'); hide('gameover');
     player.position.set(0, 0, -4);
@@ -982,7 +1090,7 @@ window.DZ3D = {
     gameFrameTime = last;
   },
   quit() {
-    running = false; paused = false; clearEntities();
+    running = false; paused = false; aiming = false; clearEntities();
     clearRoyaleDrop();
     mouseLookEnabled = false; mouseShotQueued = false;
     document.exitPointerLock?.();
@@ -992,6 +1100,7 @@ window.DZ3D = {
   togglePause() {
     if (!running) return;
     paused = !paused;
+    if (paused) aiming = false;
     $('pause').classList.toggle('hidden', !paused);
     if (paused) document.exitPointerLock?.();
     updateAimHint();

@@ -335,6 +335,15 @@ input[type=password]{width:auto}
 .aim-reticle i:nth-child(3){top:0;left:8px;width:2px;height:5px}
 .aim-reticle i:nth-child(4){bottom:0;left:8px;width:2px;height:5px}
 .aim-reticle b{position:absolute;left:7px;top:7px;width:4px;height:4px;border:1px solid #fff;border-radius:50%}
+.aim-reticle i,.aim-reticle b{transition:all .09s ease}
+.aim-down-sights .aim-reticle{transform:translate(-50%,-50%) scale(.82)}
+.aim-down-sights .aim-reticle i{background:#f5c542}
+.weapon-firing .aim-reticle{transform:translate(-50%,-50%) scale(1.24)}
+.aim-reticle.hit-confirm i{background:#fff;box-shadow:0 0 8px #f5c542}
+.aim-reticle.hit-confirm b{border-color:#f5c542;background:#f5c542}
+.aim-reticle.critical-hit i,.aim-reticle.critical-hit b{background:#ff4655;border-color:#ff4655;box-shadow:0 0 10px #ff4655}
+#damageFlash{position:fixed;z-index:7;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 42%,rgba(255,35,51,.34) 100%);transition:opacity .08s}
+.damage-flash #damageFlash{opacity:1}
 .aim-hint{position:absolute;top:62%;left:50%;transform:translateX(-50%);padding:7px 11px;background:rgba(9,16,24,.72);color:rgba(255,255,255,.72);font-size:10px;letter-spacing:1px;pointer-events:none}
 .royale-intro{position:absolute;inset:0;z-index:8;display:flex;align-items:flex-start;justify-content:center;padding-top:8vh;background:linear-gradient(180deg,rgba(5,9,13,.44),transparent 40%,rgba(5,9,13,.28));pointer-events:none}
 .royale-logo{display:flex;align-items:center;gap:14px;text-shadow:0 3px 20px #000;animation:royaleTitle 1s ease both}

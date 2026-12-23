@@ -19,10 +19,10 @@ The portable `.exe` is generated in `dist/`.
 
 ## Controls
 
-- **Mouse** — click the arena to capture the pointer, then turn the centered crosshair
-- **WASD / arrows** — move relative to the camera direction
+- **Mouse** — click the arena to capture the pointer, then turn the centered crosshair; hold right-click to aim down sights
+- **WASD / arrows** — move relative to the camera direction; aim slows movement for steadier shots
 - **WASD / arrows in the air** — steer the freefall and parachute; land on or collide with map structures
-- **Left click** — fire
+- **Left click** — fire; hits show a marker and headshots deal bonus damage
 - **R** — reload
 - **Shift** — sprint
 - **Esc** — pause
