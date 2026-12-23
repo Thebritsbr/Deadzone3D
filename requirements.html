@@ -1,57 +1,79 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Requirements — Deadzone3D</title>
-<link rel="stylesheet" href="styles.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100b1c">
+  <meta name="description" content="Check Deadzone3D's Windows PC system requirements, installation location and online connection needs.">
+  <link rel="canonical" href="https://thebritsbr.github.io/Deadzone3D/requirements.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Deadzone3D">
+  <meta property="og:title" content="System requirements | Deadzone3D">
+  <meta property="og:description" content="Windows PC requirements and setup information for Deadzone3D.">
+  <meta property="og:url" content="https://thebritsbr.github.io/Deadzone3D/requirements.html">
+  <meta property="og:image" content="https://thebritsbr.github.io/Deadzone3D/images/social_1200x630.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>System requirements | Deadzone3D</title>
+  <link rel="icon" href="images/icon_512.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="topbar"><div class="brand"><span class="logo">D</span> DEADZONE<span style="color:var(--red)">3D</span></div>
-<nav><a class="tablink" href="index.html">DOWNLOAD</a><a class="tablink active" href="requirements.html">REQUIREMENTS</a><a class="tablink" href="privacy.html">PRIVACY</a><a class="tablink" href="terms.html">TERMS</a><a class="tablink" href="releases.html">RELEASES</a></nav></header>
-<main>
-<p class="hint">Last updated: 2026-11-29 | Lume Studio INC | Deadzone3D v1.2.16</p>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Deadzone3D home"><img src="images/icon_512.png" width="38" height="38" alt=""><span>DEADZONE<span class="brand-accent">3D</span></span></a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="index.html#modes">Modes</a><a href="index.html#game">The game</a><a href="releases.html">Releases</a><a href="requirements.html" aria-current="page">Requirements</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>
+      </nav>
+      <a class="button header-action" href="index.html#download">Download <span class="arrow" aria-hidden="true">&#8599;</span></a>
+    </div>
+  </header>
+  <main class="document-main" id="main">
+    <div class="document-heading">
+      <p class="kicker">Windows PC</p>
+      <h1 class="document-title">System requirements</h1>
+      <p class="document-intro">Deadzone3D is a Windows desktop game with a 3D arena. The installer includes the runtime components listed for this release.</p>
+      <p class="document-meta">Information for version 1.2.16 · Updated December 23, 2026</p>
+    </div>
 
-<h2 class="lead">System Requirements</h2>
-<p class="lead">Deadzone3D is a C# WinForms application with a 3D arena rendered by the MonoGame engine (DirectX 11). The .NET runtime is bundled in the installer — no extra runtime is required.</p>
+    <div class="page-grid">
+      <section class="document-card" aria-labelledby="minimum-title">
+        <h2 id="minimum-title">Minimum</h2>
+        <div class="detail-row"><span>Operating system</span><span>Windows 10 64-bit (1903+) or Windows 11</span></div>
+        <div class="detail-row"><span>Processor</span><span>Dual-core 1.6 GHz or equivalent</span></div>
+        <div class="detail-row"><span>Memory</span><span>4 GB RAM</span></div>
+        <div class="detail-row"><span>Graphics</span><span>DirectX 11 compatible; modern integrated graphics</span></div>
+        <div class="detail-row"><span>Storage</span><span>Allow at least 1 GB free</span></div>
+        <div class="detail-row"><span>Input</span><span>Keyboard and mouse</span></div>
+      </section>
+      <section class="document-card" aria-labelledby="recommended-title">
+        <h2 id="recommended-title">Recommended</h2>
+        <div class="detail-row"><span>Operating system</span><span>Windows 11 64-bit</span></div>
+        <div class="detail-row"><span>Processor</span><span>Quad-core 3.0 GHz or equivalent</span></div>
+        <div class="detail-row"><span>Memory</span><span>8 GB RAM or more</span></div>
+        <div class="detail-row"><span>Graphics</span><span>Dedicated DirectX 11/12 GPU</span></div>
+        <div class="detail-row"><span>Storage</span><span>SSD with 1 GB free</span></div>
+        <div class="detail-row"><span>Display</span><span>1920 × 1080, 60 Hz</span></div>
+      </section>
+    </div>
 
-<div class="card"><div class="row"><span class="key">Minimum (playable)</span><span class="value">Windows PC</span></div>
-<p class="hint"><b>OS:</b> Windows 10 64-bit (version 1903 or newer) or Windows 11.</p>
-<p class="hint"><b>CPU:</b> Dual-core 1.6 GHz or better — Intel Core i3 / AMD Ryzen 3 / equivalent.</p>
-<p class="hint"><b>Memory (RAM):</b> 4 GB free.</p>
-<p class="hint"><b>GPU:</b> DirectX 11 compatible graphics adapter with 1 GB VRAM, or modern integrated graphics (Intel HD 620 / AMD Vega 3 or newer).</p>
-<p class="hint"><b>Storage:</b> 175 MB installed (measured, including bundled .NET runtime) plus 200 MB free for updates and local profile data.</p>
-<p class="hint"><b>DirectX:</b> DirectX 11 runtime — included with Windows 10/11. On older systems install the DirectX End-User Runtime.</p>
-<p class="hint"><b>Extra runtime:</b> None. .NET 8, MonoGame and all libraries are bundled in the executable folder.</p>
-<p class="hint"><b>Display:</b> 1280 × 720 or larger, 16:9.</p>
-<p class="hint"><b>Input:</b> Keyboard and mouse.</p></div>
+    <section class="document-section">
+      <h2>Installation</h2>
+      <p>The current installer is <b>DeadzoneSetup_v1.2.16.exe</b>. The game installs for the current Windows user in <code>%LOCALAPPDATA%\Deadzone3D</code>, with shortcuts in the Start menu and on the desktop.</p>
+      <p>See the <a href="https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.16/DeadzoneSetup_v1.2.16.exe">Windows installer release</a> or return to the <a href="index.html#download">download section</a>.</p>
+    </section>
 
-<div class="card"><div class="row"><span class="key">Recommended</span><span class="value">Smooth 3D</span></div>
-<p class="hint"><b>OS:</b> Windows 11 64-bit.</p>
-<p class="hint"><b>CPU:</b> Quad-core 3.0 GHz or better — Intel Core i5-8400 / AMD Ryzen 5 2600 / equivalent.</p>
-<p class="hint"><b>Memory (RAM):</b> 8 GB or more.</p>
-<p class="hint"><b>GPU recommended:</b> Dedicated GPU with 2 GB VRAM or more — NVIDIA GTX 1050 / AMD RX 560 / Intel Arc / equivalent, DirectX 11 or 12.</p>
-<p class="hint"><b>Storage:</b> 1 GB free on an SSD (room for updates, profile data and future content).</p>
-<p class="hint"><b>Display:</b> 1920 × 1080 or higher, 60 Hz.</p>
-<p class="hint"><b>Network:</b> Broadband connection for Google sign-in, friends, chat, matchmaking and cross-play. Guest/offline play needs no network.</p></div>
+    <section class="document-section">
+      <h2>Network and online play</h2>
+      <p>Guest play can start without signing in. Google sign-in and online features such as friends, chat and matchmaking need an internet connection and the game service to be available.</p>
+      <p>The game service endpoint configured in the current desktop client is <code>https://deadzone2d.onrender.com</code>. The backend source stores its data in <code>data/server.json</code>; see the <a href="privacy.html">privacy policy</a> for the data the game sends to online services.</p>
+    </section>
 
-<div class="card"><div class="row"><span class="key">Actual download sizes</span><span class="value">Measured</span></div>
-<p class="hint"><b>Windows installer:</b> <span style="color:#f2c846">DeadzoneSetup_v1.2.16.exe</span> — 53.1 MB (55,701,802 bytes), LZMA2 compressed.</p>
-<p class="hint"><b>Installed game folder:</b> 175.2 MB (520 files) — includes .NET 8 runtime, MonoGame, the WinForms UI and the 3D arena.</p>
-<p class="hint"><b>Android APK:</b> <span style="color:#f2c846">Deadzone2D.apk</span> — 4.35 MB (4,556,730 bytes), Android 6.0+ (API 23), landscape.</p></div>
-
-<div class="card"><div class="row"><span class="key">Installation & paths</span><span class="value">Per-user</span></div>
-<p class="hint">The installer runs without administrator rights and installs to <span style="color:#f2c846">%LOCALAPPDATA%\Deadzone3D</span>. The executable is <span style="color:#f2c846">Deadzone3DApp.exe</span>. Shortcuts are created in the Start Menu and on the desktop.</p>
-<p class="hint">Local data, settings and configuration files are kept in the install folder and in <span style="color:#f2c846">%LOCALAPPDATA%\Deadzone3D</span> for user-specific files (accounts, chat, notifications, admin, shop). They survive updates. No passwords are stored in the public repository.</p></div>
-
-<div class="card"><div class="row"><span class="key">Online server</span><span class="value">Node.js 20+</span></div>
-<p class="hint">The public server runs at <b>https://deadzone2d.onrender.com</b>. It provides accounts, sessions, Google sign-in verification, friends, chat, matchmaking and cross-play pairing. The game connects automatically; no API key or URL configuration is needed.</p>
-<p class="hint">For self-hosting, run <span style="color:#f2c846">npm install</span> and <span style="color:#f2c846">npm start</span>. The server listens on port 3000 by default (or the PORT environment variable) and stores data in <span style="color:#f2c846">data/server.json</span>.</p></div>
-
-<div class="card"><div class="row"><span class="key">Controls</span><span class="value">Keyboard + mouse</span></div>
-<p class="hint"><b>WASD / arrows</b> move · <b>Mouse</b> aim · <b>Left click</b> fire · <b>R</b> reload · <b>Shift</b> sprint · <b>Esc</b> leave arena · <b>T</b> chat · <b>Tab</b> scoreboard · <b>Ctrl+Shift+P</b> admin console.</p></div>
-
-<div class="card"><div class="row"><span class="key">Need help?</span><span class="value">Open an issue</span></div>
-<p class="hint">If the arena fails to start, make sure your graphics driver supports DirectX 11 and that you are running the x64 build: <a style="color:#f2c846" href="https://github.com/Thebritsbr/Deadzone3D/issues">github.com/Thebritsbr/Deadzone3D/issues</a>.</p></div>
-</main>
-</body></html>
+    <section class="document-section">
+      <h2>Need help?</h2>
+      <p>For installation or graphics issues, open a project issue on <a href="https://github.com/Thebritsbr/Deadzone3D/issues">GitHub</a>. Do not post passwords, Google tokens or other private account details in a public issue.</p>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="footer-inner"><span>Deadzone3D <span aria-hidden="true">&middot;</span> Lume Studio INC</span><nav class="footer-links" aria-label="Legal and project links"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="releases.html">Releases</a><a href="https://github.com/Thebritsbr/Deadzone3D">GitHub</a></nav></div></footer>
+</body>
+</html>

@@ -1,23 +1,23 @@
-const links = document.querySelectorAll('.tablink[data-tab]');
-for (const link of links) {
-  link.addEventListener('click', () => {
-    document.querySelectorAll('.tablink').forEach(l => l.classList.remove('active'));
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    link.classList.add('active');
-    document.getElementById(link.dataset.tab).classList.add('active');
-  });
+async function loadReleaseSummary() {
+  const notes = document.getElementById('notes');
+
+  try {
+    const response = await fetch('update.json', { cache: 'no-store' });
+    if (!response.ok) throw new Error('Release manifest request failed.');
+
+    const release = await response.json();
+    const version = String(release.Version || '').trim();
+    const releaseNotes = String(release.Notes || '').trim();
+
+    if (version) {
+      document.querySelectorAll('[data-version]').forEach(element => {
+        element.textContent = version;
+      });
+    }
+    if (releaseNotes && notes) notes.textContent = releaseNotes;
+  } catch {
+    if (notes) notes.textContent = 'Release information is temporarily unavailable. Visit the releases page for details.';
+  }
 }
 
-// Mostra a versão e as notas publicadas no update.json
-fetch('update.json').then(r => r.json()).then(d => {
-  const set = (id, text) => {
-    const el = document.getElementById(id);
-    if (el && text) el.textContent = text;
-  };
-  set('version', d.Version);
-  set('latest', d.Version);
-  set('notes', d.Notes);
-}).catch(() => {
-  const notes = document.getElementById('notes');
-  if (notes) notes.textContent = 'Could not load release notes.';
-});
+loadReleaseSummary();

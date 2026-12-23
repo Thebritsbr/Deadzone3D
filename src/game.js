@@ -13,13 +13,13 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 app.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0f1923);
-scene.fog = new THREE.Fog(0x0f1923, 40, 85);
+scene.background = new THREE.Color(0x100b1c);
+scene.fog = new THREE.Fog(0x100b1c, 40, 85);
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 240);
 camera.position.set(1.2, 4.2, -7);
 camera.lookAt(0, 1.5, 5);
 const lobbyScene = new THREE.Scene();
-lobbyScene.background = new THREE.Color(0x101821);
+lobbyScene.background = new THREE.Color(0x140d20);
 const lobbyCamera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 100);
 lobbyCamera.position.set(0, 4.1, 11);
 lobbyCamera.lookAt(0, 1.45, 0);
@@ -27,7 +27,7 @@ lobbyScene.add(new THREE.HemisphereLight(0xc8d9e8, 0x172129, 1.5));
 const lobbyKey = new THREE.DirectionalLight(0xffe6d5, 2.2);
 lobbyKey.position.set(-5, 9, 6);
 lobbyScene.add(lobbyKey);
-const lobbyRim = new THREE.PointLight(0xff4655, 25, 16);
+const lobbyRim = new THREE.PointLight(0xa568ff, 25, 16);
 lobbyRim.position.set(3.2, 4, -2);
 lobbyScene.add(lobbyRim);
 const lobbyFill = new THREE.PointLight(0x4dc9f0, 18, 14);
@@ -42,11 +42,11 @@ sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.camera.left = -32; sun.shadow.camera.right = 32;
 sun.shadow.camera.top = 32; sun.shadow.camera.bottom = -32;
 scene.add(sun);
-const redLight = new THREE.PointLight(0xff4655, 1.3, 32);
-redLight.position.set(-10, 6, -8);
-scene.add(redLight);
+const accentLight = new THREE.PointLight(0xa568ff, 1.3, 32);
+accentLight.position.set(-10, 6, -8);
+scene.add(accentLight);
 
-const COLORS = { red: 0xff4655, ink: 0xece8e1, blue: 0x4dc9f0, amber: 0xf5c542 };
+const COLORS = { accent: 0xa568ff, ink: 0xece8e1, blue: 0x4dc9f0, amber: 0xf5c542 };
 const arena = new THREE.Group();
 scene.add(arena);
 const islandProps = new THREE.Group();
@@ -88,7 +88,7 @@ lobbyPlatform.castShadow = true;
 lobbyPlatform.receiveShadow = true;
 lobbyScene.add(lobbyPlatform);
 const lobbyPlatformRing = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.045, 8, 64),
-  new THREE.MeshStandardMaterial({ color: 0xff4655, emissive: 0x5c1119, metalness: 0.38, roughness: 0.36 }));
+  new THREE.MeshStandardMaterial({ color: 0xa568ff, emissive: 0x321a51, metalness: 0.38, roughness: 0.36 }));
 lobbyPlatformRing.rotation.x = Math.PI / 2;
 lobbyPlatformRing.position.set(3.2, 0.21, 0);
 lobbyScene.add(lobbyPlatformRing);
@@ -329,7 +329,7 @@ const ring = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.25, 32),
   new THREE.MeshBasicMaterial({ color: COLORS.blue, side: THREE.DoubleSide, transparent: true, opacity: 0.8 }));
 ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; scene.add(ring);
 
-const enemyColors = { body: COLORS.red, accent: 0x7a101c, skin: 0xb98c72 };
+const enemyColors = { body: COLORS.accent, accent: 0x48266f, skin: 0xb98c72 };
 const remoteColors = { body: COLORS.blue, accent: 0x2a8fb5, skin: 0xd8b89a };
 const bulletGeo = new THREE.SphereGeometry(0.22, 8, 8);
 const bulletMat = new THREE.MeshBasicMaterial({ color: COLORS.amber });
@@ -363,7 +363,7 @@ function configureArena(mapId) {
   const scale = map.radius / 24;
   const palettes = {
     quarry: { sky: 0x171b1b, ground: 0x24251f, structure: 0x33352f, cover: 0x554b39, accent: 0xc07b43, vehicle: 0x554038 },
-    district: { sky: 0x0f1923, ground: 0x18232f, structure: 0x2a3742, cover: 0x3a3028, accent: 0xb45b36, vehicle: 0x5a2730 },
+    district: { sky: 0x100b1c, ground: 0x18232f, structure: 0x2a3742, cover: 0x3a3028, accent: 0xb45b36, vehicle: 0x5a2730 },
     redline: { sky: 0x211815, ground: 0x28211e, structure: 0x40342c, cover: 0x514034, accent: 0xd16b3f, vehicle: 0x694234 },
     outbreak: { sky: 0x121f1c, ground: 0x1d2825, structure: 0x2b3932, cover: 0x354337, accent: 0x8f9b57, vehicle: 0x38483d }
   };
@@ -550,7 +550,7 @@ function endGame() {
 }
 
 function createWarplane(team = []) {
-  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xb51f2b, metalness: 0.48, roughness: 0.36 });
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x4b2b68, metalness: 0.48, roughness: 0.36 });
   const stripeMat = new THREE.MeshStandardMaterial({ color: 0x14191d, metalness: 0.38, roughness: 0.38 });
   const glass = new THREE.MeshStandardMaterial({ color: 0x162c36, metalness: 0.36, roughness: 0.24, transparent: true, opacity: 0.82 });
   const cabinMat = new THREE.MeshStandardMaterial({ color: 0x20282c, metalness: 0.5, roughness: 0.54 });
@@ -582,7 +582,7 @@ function createWarplane(team = []) {
   propBox(plane, 21.8, 0.08, 0.12, stripeMat, 0, 0.19, 0.42);
   for (const side of [-1, 1]) {
     const navLight = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 8), new THREE.MeshStandardMaterial({
-      color: side < 0 ? 0xff4655 : 0x3ddc97, emissive: side < 0 ? 0x851d26 : 0x126c42, emissiveIntensity: 0.85
+      color: side < 0 ? 0xa568ff : 0x3ddc97, emissive: side < 0 ? 0x4d2676 : 0x126c42, emissiveIntensity: 0.85
     }));
     navLight.position.set(side * 11.25, 0.15, 0.32); plane.add(navLight);
     const nacelle = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.7, 2.1, 18), cabinMat);
@@ -681,7 +681,7 @@ function createWarplane(team = []) {
 }
 
 function createParachute() {
-  const panelMats = [0xb8202d, 0xece8e1, 0x202a30, 0xff4655].map(color =>
+  const panelMats = [0x542f79, 0xece8e1, 0x202a30, 0xa568ff].map(color =>
     new THREE.MeshStandardMaterial({ color, roughness: 0.64, metalness: 0.05, side: THREE.DoubleSide }));
   const trimMat = new THREE.MeshStandardMaterial({ color: 0x171d20, metalness: 0.24, roughness: 0.58 });
   const lineMat = new THREE.LineBasicMaterial({ color: 0xe6e1d8 });
@@ -962,8 +962,8 @@ function loop(now) {
         e.hp -= (weapon.damage || weapon.dmg || 25) * (headshot ? 1.65 : 1);
         hitFeedbackUntil = performance.now() + (headshot ? 210 : 130);
         $('aim').classList.toggle('critical-hit', headshot);
-        b.life = 0; burst(b.mesh.position, headshot ? 0xffd166 : COLORS.red, headshot ? 8 : 5);
-        if (e.hp <= 0) { kills++; scene.remove(e.mesh); e.dead = true; burst(e.mesh.position, COLORS.red, 10); updateHud(); }
+        b.life = 0; burst(b.mesh.position, headshot ? 0xffd166 : COLORS.accent, headshot ? 8 : 5);
+        if (e.hp <= 0) { kills++; scene.remove(e.mesh); e.dead = true; burst(e.mesh.position, COLORS.accent, 10); updateHud(); }
         break;
       }
     }
@@ -1002,16 +1002,16 @@ function loop(now) {
       if (!blockedBullet(origin, target)) {
         const dir = target.sub(origin).normalize();
         dir.x += (Math.random() - 0.5) * 0.1; dir.y += (Math.random() - 0.5) * 0.07; dir.z += (Math.random() - 0.5) * 0.1; dir.normalize();
-        const shot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshBasicMaterial({ color: COLORS.red }));
+        const shot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshBasicMaterial({ color: COLORS.accent }));
         shot.position.copy(origin); scene.add(shot);
         enemyBullets.push({ mesh: shot, dir, life: 1.6, speed: 19 });
-        burst(origin, COLORS.red, 2);
+        burst(origin, COLORS.accent, 2);
       }
       e.attackCd = 1.15 + Math.random() * 0.65;
     }
     if (e.attackCd > 0) e.attackCd -= dt;
     if (range < 1.05 && e.cd <= 0) {
-      hp -= 12; e.cd = 0.7; updateHud(); burst(player.position, COLORS.red, 6);
+      hp -= 12; e.cd = 0.7; updateHud(); burst(player.position, COLORS.accent, 6);
       damageFlashUntil = performance.now() + 160;
       if (hp <= 0) { endGame(); break; }
     }
@@ -1023,7 +1023,7 @@ function loop(now) {
     b.mesh.position.addScaledVector(b.dir, b.speed * dt); b.life -= dt;
     if (blockedBullet(previousPosition, b.mesh.position)) { b.life = 0; continue; }
     if (segmentHitsCharacter(previousPosition, b.mesh.position, player.position, playerRig.collision.radius)) {
-      hp = Math.max(0, hp - 8); updateHud(); burst(b.mesh.position, COLORS.red, 6);
+      hp = Math.max(0, hp - 8); updateHud(); burst(b.mesh.position, COLORS.accent, 6);
       damageFlashUntil = performance.now() + 180; b.life = 0;
       if (hp <= 0) endGame();
     }
@@ -1185,7 +1185,7 @@ window.DZ3D = {
     const b = new THREE.Mesh(bulletGeo, bulletMat);
     b.position.set(m.x || 0, 1.2, m.y || 0); scene.add(b);
     bullets.push({ mesh: b, dir, life: 0.8, speed: 34 });
-    burst(b.position, COLORS.red, 4);
+    burst(b.position, COLORS.accent, 4);
   }
 };
 

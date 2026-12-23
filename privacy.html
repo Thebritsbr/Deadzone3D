@@ -1,54 +1,86 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Deadzone — Privacy Policy</title>
-<meta name="description" content="What data Deadzone3D uses, where it is stored and what rights you have.">
-<link rel="icon" href="images/icon_512.png">
-<link rel="stylesheet" href="styles.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100b1c">
+  <meta name="description" content="How the Deadzone3D website and Windows game handle site visits, Google sign-in, online accounts and chat data.">
+  <link rel="canonical" href="https://thebritsbr.github.io/Deadzone3D/privacy.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Deadzone3D">
+  <meta property="og:title" content="Privacy policy | Deadzone3D">
+  <meta property="og:description" content="Privacy information for the Deadzone3D website and Windows game.">
+  <meta property="og:url" content="https://thebritsbr.github.io/Deadzone3D/privacy.html">
+  <meta property="og:image" content="https://thebritsbr.github.io/Deadzone3D/images/social_1200x630.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Privacy policy | Deadzone3D</title>
+  <link rel="icon" href="images/icon_512.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="topbar"><div class="brand"><span class="logo">D</span> DEADZONE</div>
-<nav><a class="tablink" href="index.html">HOME</a><a class="tablink" href="requirements.html">REQUIREMENTS</a><a class="tablink active" href="privacy.html">PRIVACY</a><a class="tablink" href="terms.html">TERMS</a></nav></header>
-<main>
-<p class="hint">Published 2026-12-22 | Lume Studio INC | Deadzone3D v1.2.16</p>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Deadzone3D home"><img src="images/icon_512.png" width="38" height="38" alt=""><span>DEADZONE<span class="brand-accent">3D</span></span></a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="index.html#modes">Modes</a><a href="index.html#game">The game</a><a href="releases.html">Releases</a><a href="requirements.html">Requirements</a><a href="privacy.html" aria-current="page">Privacy</a><a href="terms.html">Terms</a>
+      </nav>
+      <a class="button header-action" href="index.html#download">Download <span class="arrow" aria-hidden="true">&#8599;</span></a>
+    </div>
+  </header>
+  <main class="document-main" id="main">
+    <div class="document-heading">
+      <p class="kicker">Privacy and data</p>
+      <h1 class="document-title">Privacy policy</h1>
+      <p class="document-intro">This page describes the data flows visible in the current website and Windows game source.</p>
+      <p class="document-meta">Updated December 23, 2026 · Applies to website and Deadzone3D v1.2.16</p>
+    </div>
 
-<h2 class="lead">Privacy Policy</h2>
-<p class="lead">This policy explains what data Deadzone3D uses, where it is stored and what rights you have.</p>
+    <div class="notice">The site names Lume Studio INC as publisher. A legal mailing address and private privacy-request contact are not published here. The production server's log settings and exact data-retention schedule are not documented in this repository.</div>
 
-<div class="card"><div class="row"><span class="key">1. Who is responsible</span><span class="value">Lume Studio INC</span></div>
-<p class="hint">Deadzone3D is published by Lume Studio INC. The game works mostly offline and does not require an account on a server we own.</p></div>
+    <section class="document-section">
+      <h2>1. The website</h2>
+      <p>This is a static GitHub Pages site. Its current source loads the site's HTML, styles, images and a public <code>update.json</code> file. It does not include an analytics or advertising script, embedded social feed, or consent-cookie banner.</p>
+      <p>GitHub Pages records visitor IP addresses for service security. See <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages">GitHub Pages information</a> and the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>.</p>
+    </section>
 
-<div class="card"><div class="row"><span class="key">2. Data stored on your device</span><span class="value">Local files</span></div>
-<p class="hint">When you create a local account, the app saves on your PC: Gmail address, Nick, DisplayName, description, region, UserID, chosen icon and banner, creation date, Dead Coins, friends, read notifications and items bought in the Dead Royal store. Passwords are never stored in plain text; they are saved as a PBKDF2 hash with a salt.</p>
-<p class="hint">Location: <b>%LOCALAPPDATA%\Deadzone3D</b> (accounts.json, announcements.json, notifications.json, admin.json, DeadRoyalShop.json and the media folder). These files survive game updates.</p></div>
+    <section class="document-section">
+      <h2>2. Guest play and local preferences</h2>
+      <p>The desktop game offers a guest option. Guest play does not create an online account. The game also saves preferences on the device, including selected operator and weapon options, language, display/performance preferences and game settings.</p>
+      <p>Removing local game data clears those on-device preferences. It does not delete online account or chat records.</p>
+    </section>
 
-<div class="card"><div class="row"><span class="key">3. Google sign-in</span><span class="value">Optional</span></div>
-<p class="hint">When you choose SIGN IN WITH GOOGLE, the app opens the official Google page. Google provides the game with your email address, name, account ID and profile picture. Deadzone3D never receives or stores your Google password and does not save the access token. Your Google email is used to identify your profile; an existing local account with the same email is reused.</p>
-<p class="hint">The authorization response is received on a local port (127.0.0.1:53682) only during sign-in. A Client ID and Client Secret from Google Cloud must be configured in Config/Google.json.</p></div>
+    <section class="document-section">
+      <h2>3. Google sign-in</h2>
+      <p>If you choose Google sign-in, Google provides an identity token to the game. The game sends that token to its online backend, which asks Google's token verification service to validate it. The backend uses the verified email address and, when supplied, the account name to create or find a game profile. The game does not receive your Google password.</p>
+      <p>The current backend source does not write the Google token to its account database. Google handles its own data under the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>
+    </section>
 
-<div class="card"><div class="row"><span class="key">4. Email verification</span><span class="value">Optional</span></div>
-<p class="hint">If SMTP is configured in Config/Mail.json, a 6-digit code is sent to the Gmail address you entered. The code expires after 5 minutes and is discarded after validation. Without configuration, the code is shown on screen for local testing.</p></div>
+    <section class="document-section">
+      <h2>4. Online game data</h2>
+      <p>When you use an online account, the game backend can store an account ID, email, nickname, display name, password salt and hash (for its email/password API), game currency and progression fields, friend links, friend requests and account creation time. The current desktop login screen offers Google sign-in and Guest.</p>
+      <p>The backend also stores chat messages with the sender ID and nickname, message text, chat scope and time. Its source keeps the latest 100 messages in the server data file. While matchmaking runs, it tracks match mode, player IDs and nicknames, team/position information and match time.</p>
+      <p>The email/password API uses a per-account salt and a scrypt password hash; the source does not save the original password as the account password field.</p>
+    </section>
 
-<div class="card"><div class="row"><span class="key">5. How data is used</span><span class="value">Purposes</span></div>
-<p class="hint">Data is used only to authenticate the player, display the profile (status, UserID, account age and description), keep the local friend list, customize icons and banners, record Dead Royal purchases and show notifications and administrator announcements.</p></div>
+    <section class="document-section">
+      <h2>5. Online services and hosting</h2>
+      <p>The Windows game connects to <code>deadzone2d.onrender.com</code> for online accounts and multiplayer features. Render hosts that game service and may process technical connection information under its own policies; see <a href="https://render.com/privacy">Render's Privacy Policy</a>.</p>
+      <p>GitHub hosts this website and its installer releases. Google verifies sign-in tokens when Google sign-in is used. No other analytics or advertising service is included in the current website source.</p>
+    </section>
 
-<div class="card"><div class="row"><span class="key">6. Sharing</span><span class="value">No central server</span></div>
-<p class="hint">We do not sell, rent or share your data with third parties. There is no central account server. The only external communication happens if you choose Google sign-in or if email sending is configured by you.</p></div>
+    <section class="document-section">
+      <h2>6. Retention and requests</h2>
+      <p>The backend source writes account, friendship and chat data to <code>data/server.json</code>; active match information is tracked by the server while matchmaking runs. The code does not define a published retention period or a self-service account-deletion endpoint. Deleting local game files does not remove online account or chat records.</p>
+      <p>The project currently lists GitHub issues as its public contact route. Issues are public: do not post passwords, email addresses, Google tokens or other account details there. A private channel for account-data requests is not listed on this site.</p>
+      <p>Privacy rights depend on the laws that apply to you. For Brazil, the <a href="https://www.gov.br/anpd/pt-br/assuntos/titular-de-dados/direito-dos-titulares">ANPD overview of data-subject rights</a> provides general information. This page describes the current source and is not a certification of legal compliance.</p>
+    </section>
 
-<div class="card"><div class="row"><span class="key">7. Game updates</span><span class="value">GitHub Pages</span></div>
-<p class="hint">On startup, the game checks a public update manifest on this site only to detect the available version. A new installer is downloaded only when you request the update. This website is hosted on GitHub Pages, and GitHub logs visitors' IP addresses for security purposes.</p></div>
-
-<div class="card"><div class="row"><span class="key">8. Permissions</span><span class="value">Minimal</span></div>
-<p class="hint">The game does not request camera, microphone, location, device contacts or administrator access for data collection. The browser opens only when you choose Google sign-in.</p></div>
-
-<div class="card"><div class="row"><span class="key">9. Your rights (LGPD/GDPR)</span><span class="value">You control your data</span></div>
-<p class="hint">You can view and correct your data in the in-game profile (DisplayName and description), delete a local account by removing the %LOCALAPPDATA%\Deadzone3D folder and revoke Deadzone3D access in your Google account settings. For help, open an issue in the project repository.</p></div>
-
-<div class="card"><div class="row"><span class="key">10. Changes</span><span class="value">2026-12-22</span></div>
-<p class="hint">Changes to this policy will be published on this page with the update date.</p></div>
-
-<p class="hint">Contact: <a style="color:#f2c846" href="https://github.com/Thebritsbr/Deadzone3D/issues">github.com/Thebritsbr/Deadzone3D/issues</a></p>
-</main>
-</body></html>
+    <section class="document-section">
+      <h2>7. Changes</h2>
+      <p>Changes to this summary will be posted here with a new update date. This page should be reviewed if the game's data flows or hosting setup change.</p>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="footer-inner"><span>Deadzone3D <span aria-hidden="true">&middot;</span> Lume Studio INC</span><nav class="footer-links" aria-label="Legal and project links"><a href="terms.html">Terms</a><a href="requirements.html">Requirements</a><a href="releases.html">Releases</a><a href="https://github.com/Thebritsbr/Deadzone3D">GitHub</a></nav></div></footer>
+</body>
+</html>

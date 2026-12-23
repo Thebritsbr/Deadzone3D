@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://thebritsbr.github.io/Deadzone3D/sitemap.xml

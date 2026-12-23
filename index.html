@@ -1,148 +1,187 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta property="og:image" content="images/social_1200x630.png">
-<title>Deadzone3D — Download & Updates</title>
-<link rel="icon" href="images/icon_512.png">
-<link rel="stylesheet" href="styles.css">
-<style>
-.os-gate{min-height:62vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center}
-.os-buttons{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
-.os-btn{min-width:240px;padding:26px 32px;border:1px solid var(--red);background:var(--bg);color:var(--ink);cursor:pointer;text-align:left;transition:.15s}
-.os-btn:hover{background:var(--red);color:#100a1a}
-.hero-banner{max-width:520px;width:90%;border:1px solid #493570;box-shadow:0 12px 50px rgba(155,89,255,.22);margin-bottom:6px}
-.os-btn b{display:block;font-size:22px;letter-spacing:3px;margin-bottom:6px}
-.os-btn span{font-size:13px;opacity:.85}
-.hidden{display:none!important}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100b1c">
+  <meta name="description" content="Enter the Deadzone. Choose from 1v1, 2v2, Dead Squad and Dead Royale, then download the Deadzone3D Windows PC installer.">
+  <link rel="canonical" href="https://thebritsbr.github.io/Deadzone3D/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Deadzone3D">
+  <meta property="og:title" content="Deadzone3D | Choose your squad. Enter the arena.">
+  <meta property="og:description" content="A 3D shooter for Windows PC. Choose your mode, build your loadout and enter the Deadzone.">
+  <meta property="og:url" content="https://thebritsbr.github.io/Deadzone3D/">
+  <meta property="og:image" content="https://thebritsbr.github.io/Deadzone3D/images/social_1200x630.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Deadzone3D | Download the Windows PC game</title>
+  <link rel="icon" href="images/icon_512.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Deadzone3D",
+    "applicationCategory": "GameApplication",
+    "operatingSystem": "Windows 10, Windows 11",
+    "description": "A 3D arena shooter for Windows PC with solo, team and survival modes."
+  }
+  </script>
 </head>
 <body>
-<header class="topbar">
-  <div class="brand"><span class="logo">D</span> DEADZONE<span style="color:var(--red)">3D</span></div>
-  <nav>
-    <button class="tablink active" data-tab="download">DOWNLOAD</button>
-    <button class="tablink" data-tab="updates">UPDATES</button>
-    <button class="tablink" data-tab="features">FEATURES</button>
-    <button class="tablink" data-tab="install">HOW TO INSTALL</button>
-    <a class="tablink" href="requirements.html">REQUIREMENTS</a>
-    <a class="tablink" href="privacy.html">PRIVACY</a>
-    <a class="tablink" href="terms.html">TERMS</a>
-    <a class="tablink" href="releases.html">RELEASES</a>
-  </nav>
-</header>
-
-<section id="osGate" class="os-gate">
-  <h2>CHOOSE YOUR PLATFORM</h2>
-  <p class="lead">Select your system to see the available downloads.</p>
-  <div class="os-buttons">
-    <button class="os-btn" data-os="windows"><b>WINDOWS</b><span>PC · third-person 3D · v1.2.16</span></button>
-    <button class="os-btn" data-os="android"><b>ANDROID</b><span>Mobile edition · APK</span></button>
-  </div>
-</section>
-
-<div id="siteContent" class="hidden">
-  <section class="hero">
-    <div class="glow"></div>
-    <img class="hero-banner" src="images/banner_1280x720.png" alt="Deadzone3D">
-    <h1>DEADZONE<span style="color:var(--red)">3D</span></h1>
-    <p class="tagline">Third-person hero combat. Pick a mode, build your squad, and enter the arena.</p>
-    <a class="cta" id="heroDownload" href="https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.16/DeadzoneSetup_v1.2.16.exe">DOWNLOAD v1.2.16</a>
-    <p class="small" id="heroPlatform">Windows 10 / 11 (x64)</p>
-  </section>
-
-  <main>
-    <p class="hint">Published 2026-12-23 | Lume Studio INC</p>
-
-    <div id="download" class="tab active">
-      <h2>Download Deadzone3D</h2>
-      <p class="lead">Get the latest build for your platform.</p>
-      <div class="card" id="windowsCard">
-        <div class="row"><span class="key">Current version</span><span class="value" id="version">1.2.16</span></div>
-        <div class="row"><span class="key">File</span><span class="value">DeadzoneSetup_v1.2.16.exe</span></div>
-        <div class="row"><span class="key">Platform</span><span class="value">Windows 10 / 11 (x64)</span></div>
-        <a class="cta wide" href="https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.16/DeadzoneSetup_v1.2.16.exe">DOWNLOAD WINDOWS INSTALLER</a>
-        <p class="hint">If SmartScreen warns, click "More info" → "Run anyway".</p>
-      </div>
-      <div class="card hidden" id="androidCard">
-        <div class="row"><span class="key">Status</span><span class="value">Available</span></div>
-        <div class="row"><span class="key">File</span><span class="value">Deadzone2D.apk</span></div>
-        <div class="row"><span class="key">Android</span><span class="value">6.0+ (API 23) · landscape</span></div>
-        <a class="cta wide" href="Deadzone2D.apk">DOWNLOAD ANDROID APK</a>
-        <p class="hint">Open the APK on your phone and allow "Install unknown apps". Cross-play with the PC edition is supported.</p>
-      </div>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Deadzone3D home">
+        <img src="images/icon_512.png" width="38" height="38" alt="">
+        <span>DEADZONE<span class="brand-accent">3D</span></span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="#modes">Modes</a>
+        <a href="#game">The game</a>
+        <a href="#updates">Updates</a>
+        <a href="requirements.html">Requirements</a>
+        <a href="releases.html">Releases</a>
+      </nav>
+      <a class="button header-action" href="#download">Download <span class="arrow" aria-hidden="true">&#8599;</span></a>
     </div>
+  </header>
 
-    <div id="updates" class="tab">
-      <h2>Updates</h2>
-      <p class="lead">Deadzone checks for new versions automatically when you start the game.</p>
-      <div class="card">
-        <div class="row"><span class="key">Latest version</span><span class="value" id="latest">—</span></div>
-        <div class="row"><span class="key">Release notes</span><span class="value" id="notes">Loading...</span></div>
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> A 3D shooter for Windows PC</p>
+        <h1 id="hero-title">Choose your squad. <em>Enter the Deadzone.</em></h1>
+        <p class="tagline">Set your loadout, pick a mode and step into the arena.</p>
+        <div class="hero-actions">
+          <a class="button" href="#download">Get the game <span class="arrow" aria-hidden="true">&#8594;</span></a>
+          <a class="button-secondary" href="#modes">Explore the modes</a>
+        </div>
+        <p class="platform-note">Windows 10 / 11, 64-bit. <a href="requirements.html">See system requirements</a>.</p>
       </div>
-    </div>
+      <figure class="hero-art">
+        <img src="images/banner_1280x720.png" width="1280" height="720" alt="Deadzone3D brand artwork with the game insignia and title" fetchpriority="high">
+        <figcaption><span><span class="caption-dot" aria-hidden="true"></span>Windows PC release</span><span>Version <span data-version>1.2.16</span></span></figcaption>
+      </figure>
+    </section>
 
-    <div id="features" class="tab">
-      <h2>Game systems</h2>
-      <div class="grid">
-        <div class="feature"><b>FULL 3D</b><p>Real-time 3D arena with dynamic light, shadows and smooth movement.</p></div>
-        <div class="feature"><b>GOOGLE ACCOUNTS</b><p>Sign in with Google. Your profile, progress and friends follow you.</p></div>
-        <div class="feature"><b>CROSS-PLAY</b><p>PC and mobile share the same matchmaking pool.</p></div>
-        <div class="feature"><b>SOCIAL & RANKS</b><p>Friends, requests, chat, notifications, coins, XP and the shop.</p></div>
+    <section class="section" id="modes" aria-labelledby="modes-title">
+      <div class="section-heading">
+        <p class="kicker">Pick your fight</p>
+        <h2 class="section-title" id="modes-title">Four ways into the arena</h2>
+        <p class="section-intro">Go head to head, bring a teammate or take your squad into Dead Royale.</p>
       </div>
-    </div>
+      <div class="mode-grid">
+        <article class="mode-card">
+          <span class="mode-number">MODE 01</span>
+          <h3>1v1</h3>
+          <p>A direct duel where every move matters.</p>
+        </article>
+        <article class="mode-card">
+          <span class="mode-number">MODE 02</span>
+          <h3>2v2</h3>
+          <p>Pair up and coordinate your next move.</p>
+        </article>
+        <article class="mode-card">
+          <span class="mode-number">MODE 03</span>
+          <h3>Dead Squad</h3>
+          <p>Bring the team together for a larger fight.</p>
+        </article>
+        <article class="mode-card">
+          <span class="mode-number">MODE 04</span>
+          <h3>Dead Royale</h3>
+          <p>Drop in with your squad and fight to survive.</p>
+        </article>
+      </div>
+    </section>
 
-    <div id="install" class="tab">
-      <h2>How to install</h2>
+    <section class="section-bleed" id="game" aria-labelledby="game-title">
+      <div class="section section-inner">
+        <div class="split-section">
+          <div class="section-heading">
+            <p class="kicker">Make it yours</p>
+            <h2 class="section-title" id="game-title">Your operator. Your loadout. Your call.</h2>
+            <p class="section-intro">Build a setup that feels right, then decide how you want to play.</p>
+            <p class="availability-note">Guest play is available. Google sign-in connects to online game features and requires an internet connection.</p>
+          </div>
+          <div class="info-grid">
+            <article class="info-card">
+              <span class="info-icon" aria-hidden="true">&#9670;</span>
+              <h3>Shape your loadout</h3>
+              <p>Choose weapons, operators and visual options before you enter a match.</p>
+            </article>
+            <article class="info-card">
+              <span class="info-icon" aria-hidden="true">&#8594;</span>
+              <h3>Play your way</h3>
+              <p>Start a guest session or sign in to use the game's online services.</p>
+            </article>
+            <article class="info-card">
+              <span class="info-icon" aria-hidden="true">&#10003;</span>
+              <h3>Keep it moving</h3>
+              <p>Switch between solo play, team fights and the Dead Royale survival mode.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="updates" aria-labelledby="updates-title">
+      <div class="update-panel" aria-live="polite">
+        <div>
+          <p class="kicker">Latest release</p>
+          <h2 class="section-title" id="updates-title">Deadzone3D <span data-version>1.2.16</span></h2>
+          <p id="notes">Startup and launcher reliability improvements.</p>
+        </div>
+        <a class="button-secondary" href="releases.html">View release details <span class="arrow" aria-hidden="true">&#8594;</span></a>
+      </div>
+    </section>
+
+    <section class="section section-bleed" id="download" aria-labelledby="download-title">
+      <div class="section section-inner">
+        <div class="split-section">
+          <div class="section-heading">
+            <p class="kicker">Windows PC</p>
+            <h2 class="section-title" id="download-title">Ready to enter?</h2>
+            <p class="section-intro">Download the current Windows installer and launch Deadzone3D from your desktop or Start menu.</p>
+          </div>
+          <div class="download-card">
+            <h3>Deadzone3D for Windows</h3>
+            <p>Installer download from the project's GitHub release.</p>
+            <div class="detail-row"><span>Current version</span><span data-version>1.2.16</span></div>
+            <div class="detail-row"><span>File</span><span>DeadzoneSetup_v1.2.16.exe</span></div>
+            <div class="detail-row"><span>System</span><span>Windows 10 / 11 (x64)</span></div>
+            <a class="button button-wide" href="https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.16/DeadzoneSetup_v1.2.16.exe">Download Windows installer <span class="arrow" aria-hidden="true">&#8595;</span></a>
+            <p class="fine-print">Need help installing? See the <a href="requirements.html">requirements and setup notes</a>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="install" aria-labelledby="install-title">
+      <div class="section-heading">
+        <p class="kicker">Quick setup</p>
+        <h2 class="section-title" id="install-title">Get into the game</h2>
+      </div>
       <ol class="steps">
-        <li>Download <b>DeadzoneSetup_v1.2.16.exe</b> above.</li>
-        <li>Run the installer and choose the install folder.</li>
-        <li>Launch Deadzone3D from the Start Menu or desktop shortcut.</li>
-        <li>Sign in with Google, or continue as Guest.</li>
-        <li>Pick a mode, choose your squad, and press FIND MATCH.</li>
+        <li><strong>Download the installer</strong><span>Use the Windows download above.</span></li>
+        <li><strong>Install Deadzone3D</strong><span>Run the installer and follow its prompts.</span></li>
+        <li><strong>Launch and choose a mode</strong><span>Open the game shortcut and set up your match.</span></li>
       </ol>
-      <p class="hint">Updates install automatically on game start — no manual reinstall needed.</p>
-    </div>
-
-    <p class="hint"><button class="cta" id="changeOs" style="cursor:pointer">CHANGE PLATFORM</button></p>
+    </section>
   </main>
-</div>
 
-<footer>Deadzone3D · Lume Studio INC · <a href="update.json">update.json</a></footer>
-<script>
-(function () {
-  var gate = document.getElementById('osGate');
-  var content = document.getElementById('siteContent');
-  function show(platform) {
-    localStorage.setItem('dz-platform', platform);
-    gate.classList.add('hidden');
-    content.classList.remove('hidden');
-    document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('active'); });
-    document.querySelectorAll('.tablink').forEach(function (t) { t.classList.remove('active'); });
-    var android = platform === 'android';
-    document.getElementById(android ? 'androidCard' : 'windowsCard').classList.remove('hidden');
-    document.getElementById(android ? 'windowsCard' : 'androidCard').classList.add('hidden');
-    document.getElementById('heroDownload').href = android ? 'Deadzone2D.apk' : 'https://github.com/Thebritsbr/Deadzone3D/releases/download/v1.2.16/DeadzoneSetup_v1.2.16.exe';
-    document.getElementById('heroDownload').textContent = android ? 'DOWNLOAD ANDROID APK' : 'DOWNLOAD v1.2.16';
-    document.getElementById('heroPlatform').textContent = android ? 'Android 6.0+ · landscape' : 'Windows 10 / 11 (x64)';
-    var t = document.getElementById(android ? 'download' : 'download');
-    t.classList.add('active');
-    var nav = document.querySelector('[data-tab="download"]');
-    if (nav) nav.classList.add('active');
-  }
-  var saved = localStorage.getItem('dz-platform');
-  if (saved) show(saved);
-  document.querySelectorAll('[data-os]').forEach(function (b) {
-    b.addEventListener('click', function () { show(b.getAttribute('data-os')); });
-  });
-  document.getElementById('changeOs').addEventListener('click', function () {
-    localStorage.removeItem('dz-platform');
-    content.classList.add('hidden');
-    gate.classList.remove('hidden');
-  });
-})();
-</script>
-<script src="script.js"></script>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Deadzone3D <span aria-hidden="true">&middot;</span> Lume Studio INC</span>
+      <nav class="footer-links" aria-label="Legal and project links">
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+        <a href="requirements.html">Requirements</a>
+        <a href="https://github.com/Thebritsbr/Deadzone3D">GitHub</a>
+      </nav>
+    </div>
+  </footer>
+  <script src="script.js" defer></script>
 </body>
 </html>

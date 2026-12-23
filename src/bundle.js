@@ -29524,13 +29524,13 @@ void main() {
   renderer.shadowMap.type = PCFSoftShadowMap;
   app.appendChild(renderer.domElement);
   var scene = new Scene();
-  scene.background = new Color(989475);
-  scene.fog = new Fog(989475, 40, 85);
+  scene.background = new Color(1051420);
+  scene.fog = new Fog(1051420, 40, 85);
   var camera = new PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 240);
   camera.position.set(1.2, 4.2, -7);
   camera.lookAt(0, 1.5, 5);
   var lobbyScene = new Scene();
-  lobbyScene.background = new Color(1054753);
+  lobbyScene.background = new Color(1314080);
   var lobbyCamera = new PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 100);
   lobbyCamera.position.set(0, 4.1, 11);
   lobbyCamera.lookAt(0, 1.45, 0);
@@ -29538,7 +29538,7 @@ void main() {
   var lobbyKey = new DirectionalLight(16770773, 2.2);
   lobbyKey.position.set(-5, 9, 6);
   lobbyScene.add(lobbyKey);
-  var lobbyRim = new PointLight(16729685, 25, 16);
+  var lobbyRim = new PointLight(10840319, 25, 16);
   lobbyRim.position.set(3.2, 4, -2);
   lobbyScene.add(lobbyRim);
   var lobbyFill = new PointLight(5097968, 18, 14);
@@ -29554,10 +29554,10 @@ void main() {
   sun.shadow.camera.top = 32;
   sun.shadow.camera.bottom = -32;
   scene.add(sun);
-  var redLight = new PointLight(16729685, 1.3, 32);
-  redLight.position.set(-10, 6, -8);
-  scene.add(redLight);
-  var COLORS = { red: 16729685, ink: 15526113, blue: 5097968, amber: 16106818 };
+  var accentLight = new PointLight(10840319, 1.3, 32);
+  accentLight.position.set(-10, 6, -8);
+  scene.add(accentLight);
+  var COLORS = { accent: 10840319, ink: 15526113, blue: 5097968, amber: 16106818 };
   var arena = new Group();
   scene.add(arena);
   var islandProps = new Group();
@@ -29610,7 +29610,7 @@ void main() {
   lobbyScene.add(lobbyPlatform);
   var lobbyPlatformRing = new Mesh(
     new TorusGeometry(2.05, 0.045, 8, 64),
-    new MeshStandardMaterial({ color: 16729685, emissive: 6033689, metalness: 0.38, roughness: 0.36 })
+    new MeshStandardMaterial({ color: 10840319, emissive: 3283537, metalness: 0.38, roughness: 0.36 })
   );
   lobbyPlatformRing.rotation.x = Math.PI / 2;
   lobbyPlatformRing.position.set(3.2, 0.21, 0);
@@ -29870,7 +29870,7 @@ void main() {
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.06;
   scene.add(ring);
-  var enemyColors = { body: COLORS.red, accent: 7999516, skin: 12160114 };
+  var enemyColors = { body: COLORS.accent, accent: 4728431, skin: 12160114 };
   var remoteColors = { body: COLORS.blue, accent: 2789301, skin: 14203034 };
   var bulletGeo = new SphereGeometry(0.22, 8, 8);
   var bulletMat = new MeshBasicMaterial({ color: COLORS.amber });
@@ -29937,7 +29937,7 @@ void main() {
     const scale = map.radius / 24;
     const palettes = {
       quarry: { sky: 1514267, ground: 2368799, structure: 3355951, cover: 5589817, accent: 12614467, vehicle: 5587e3 },
-      district: { sky: 989475, ground: 1581871, structure: 2766658, cover: 3813416, accent: 11819830, vehicle: 5908272 },
+      district: { sky: 1051420, ground: 1581871, structure: 2766658, cover: 3813416, accent: 11819830, vehicle: 5908272 },
       redline: { sky: 2168853, ground: 2629918, structure: 4207660, cover: 5324852, accent: 13724479, vehicle: 6898228 },
       outbreak: { sky: 1187612, ground: 1910821, structure: 2832690, cover: 3490615, accent: 9411415, vehicle: 3688509 }
     };
@@ -30135,7 +30135,7 @@ void main() {
     if (callbacks.onEnd) callbacks.onEnd({ kills, weapon: weapon.id, mode });
   }
   function createWarplane(team = []) {
-    const bodyMat = new MeshStandardMaterial({ color: 11869995, metalness: 0.48, roughness: 0.36 });
+    const bodyMat = new MeshStandardMaterial({ color: 4926312, metalness: 0.48, roughness: 0.36 });
     const stripeMat = new MeshStandardMaterial({ color: 1317149, metalness: 0.38, roughness: 0.38 });
     const glass = new MeshStandardMaterial({ color: 1453110, metalness: 0.36, roughness: 0.24, transparent: true, opacity: 0.82 });
     const cabinMat = new MeshStandardMaterial({ color: 2107436, metalness: 0.5, roughness: 0.54 });
@@ -30167,8 +30167,8 @@ void main() {
     propBox(plane, 21.8, 0.08, 0.12, stripeMat, 0, 0.19, 0.42);
     for (const side of [-1, 1]) {
       const navLight = new Mesh(new SphereGeometry(0.18, 12, 8), new MeshStandardMaterial({
-        color: side < 0 ? 16729685 : 4054167,
-        emissive: side < 0 ? 8723750 : 1207362,
+        color: side < 0 ? 10840319 : 4054167,
+        emissive: side < 0 ? 5056118 : 1207362,
         emissiveIntensity: 0.85
       }));
       navLight.position.set(side * 11.25, 0.15, 0.32);
@@ -30280,7 +30280,7 @@ void main() {
     return plane;
   }
   function createParachute() {
-    const panelMats = [12066861, 15526113, 2107952, 16729685].map((color) => new MeshStandardMaterial({ color, roughness: 0.64, metalness: 0.05, side: DoubleSide }));
+    const panelMats = [5517177, 15526113, 2107952, 10840319].map((color) => new MeshStandardMaterial({ color, roughness: 0.64, metalness: 0.05, side: DoubleSide }));
     const trimMat2 = new MeshStandardMaterial({ color: 1514784, metalness: 0.24, roughness: 0.58 });
     const lineMat = new LineBasicMaterial({ color: 15131096 });
     const rig = new Group();
@@ -30620,12 +30620,12 @@ void main() {
           hitFeedbackUntil = performance.now() + (headshot ? 210 : 130);
           $("aim").classList.toggle("critical-hit", headshot);
           b.life = 0;
-          burst(b.mesh.position, headshot ? 16765286 : COLORS.red, headshot ? 8 : 5);
+          burst(b.mesh.position, headshot ? 16765286 : COLORS.accent, headshot ? 8 : 5);
           if (e.hp <= 0) {
             kills++;
             scene.remove(e.mesh);
             e.dead = true;
-            burst(e.mesh.position, COLORS.red, 10);
+            burst(e.mesh.position, COLORS.accent, 10);
             updateHud();
           }
           break;
@@ -30675,11 +30675,11 @@ void main() {
           dir.y += (Math.random() - 0.5) * 0.07;
           dir.z += (Math.random() - 0.5) * 0.1;
           dir.normalize();
-          const shot = new Mesh(new SphereGeometry(0.12, 8, 8), new MeshBasicMaterial({ color: COLORS.red }));
+          const shot = new Mesh(new SphereGeometry(0.12, 8, 8), new MeshBasicMaterial({ color: COLORS.accent }));
           shot.position.copy(origin);
           scene.add(shot);
           enemyBullets.push({ mesh: shot, dir, life: 1.6, speed: 19 });
-          burst(origin, COLORS.red, 2);
+          burst(origin, COLORS.accent, 2);
         }
         e.attackCd = 1.15 + Math.random() * 0.65;
       }
@@ -30688,7 +30688,7 @@ void main() {
         hp -= 12;
         e.cd = 0.7;
         updateHud();
-        burst(player.position, COLORS.red, 6);
+        burst(player.position, COLORS.accent, 6);
         damageFlashUntil = performance.now() + 160;
         if (hp <= 0) {
           endGame();
@@ -30708,7 +30708,7 @@ void main() {
       if (segmentHitsCharacter(previousPosition, b.mesh.position, player.position, playerRig.collision.radius)) {
         hp = Math.max(0, hp - 8);
         updateHud();
-        burst(b.mesh.position, COLORS.red, 6);
+        burst(b.mesh.position, COLORS.accent, 6);
         damageFlashUntil = performance.now() + 180;
         b.life = 0;
         if (hp <= 0) endGame();
@@ -30923,7 +30923,7 @@ void main() {
       b.position.set(m.x || 0, 1.2, m.y || 0);
       scene.add(b);
       bullets.push({ mesh: b, dir, life: 0.8, speed: 34 });
-      burst(b.position, COLORS.red, 4);
+      burst(b.position, COLORS.accent, 4);
     }
   };
   function show(id) {
